@@ -21,7 +21,12 @@ let draft = null; // refeição em edição (antes de salvar)
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) {
+      const st = Object.assign(defaultState(), JSON.parse(raw));
+      for (const d of Object.values(st.days)) for (const m of d.meals) m.type = migrateType(m.type, m.time);
+      for (const f of st.favorites) f.type = migrateType(f.type);
+      return st;
+    }
   } catch (e) { console.warn(e); }
   return defaultState();
 }
@@ -276,7 +281,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 function go(t) { tab = t; render(); }
-$$('#tabs button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
+$$('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'registrar') regType = null; go(b.dataset.tab); }));
 
 function header(title, sub, extra = '') {
   return `<div class="row between"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${extra}</div>`;
@@ -305,10 +310,21 @@ function macroBar(name, val, target, color) {
   return `<div class="macro"><div class="muted">${name}</div><b class="num">${r0(val)}</b><span class="tiny"> / ${r0(target)} g</span>
     <div class="bar"><i style="width:${pct}%;background:${color}"></i></div></div>`;
 }
-const MEAL_ICONS = { 'Café da manhã': '☕️', 'Almoço': '🍽️', 'Lanche': '🥪', 'Jantar': '🌙', 'Ceia': '🫖', 'Doce': '🍫' };
+const MEAL_ICONS = { 'Café da manhã': '☕️', 'Lanche da manhã': '🍎', 'Almoço': '🍽️', 'Lanche da tarde': '🥪', 'Jantar': '🌙', 'Outros': '🍫' };
+const MEAL_TYPES = Object.keys(MEAL_ICONS);
+const MEAL_SHORT = { 'Café da manhã': 'Café', 'Lanche da manhã': 'Lanche manhã', 'Almoço': 'Almoço', 'Lanche da tarde': 'Lanche tarde', 'Jantar': 'Jantar', 'Outros': 'Outros' };
 function mealTypeByHour(h = new Date().getHours()) {
-  if (h < 10) return 'Café da manhã'; if (h < 15) return 'Almoço'; if (h < 18) return 'Lanche'; if (h < 22) return 'Jantar'; return 'Ceia';
+  if (h < 10) return 'Café da manhã'; if (h < 12) return 'Lanche da manhã'; if (h < 15) return 'Almoço';
+  if (h < 18) return 'Lanche da tarde'; if (h < 22) return 'Jantar'; return 'Outros';
 }
+// converte tipos antigos (Lanche, Ceia, Doce) para os novos
+function migrateType(type, time = '') {
+  // lista literal: esta função roda em load(), antes de MEAL_TYPES existir
+  if (['Café da manhã', 'Lanche da manhã', 'Almoço', 'Lanche da tarde', 'Jantar', 'Outros'].includes(type)) return type;
+  if (type === 'Lanche') return parseInt(time, 10) < 12 ? 'Lanche da manhã' : 'Lanche da tarde';
+  return 'Outros';
+}
+let regType = null; // refeição escolhida no topo da tela de registro
 
 /* ----- HOJE ----- */
 function renderHoje() {
@@ -336,23 +352,28 @@ function renderHoje() {
       </div>
     </div>
 
-    <div class="grid2" style="margin-top:14px">
-      <button class="full" data-go="registrar">📷 Registrar refeição</button>
-      <button class="btn-2 full" data-go="doce">🍫 Vontade de doce</button>
-    </div>
-
-    <div class="card">
-      <div class="row between"><h2>Refeições</h2><span class="tiny num">${fmt(T.eaten.kcal)} kcal</span></div>
-      ${meals.length ? `<ul class="list">${meals.map((m) => `
-        <li>
-          ${m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : `<div class="thumb">${MEAL_ICONS[m.type] || '🍴'}</div>`}
-          <div class="grow"><div class="name" style="white-space:normal">${esc(m.name)}</div>
-            <div class="tiny">${esc(m.type)} · ${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}</div></div>
-          <b class="num">${fmt(m.kcal)}</b>
-          <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
-          <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
-        </li>`).join('')}</ul>` : `<p class="sub">Nada registrado ainda. Tire uma foto do prato ou descreva o que comeu.</p>`}
-    </div>
+    <div class="row between" style="margin:22px 2px 0"><h2 style="margin:0">Refeições</h2><span class="tiny num">${fmt(T.eaten.kcal)} kcal no dia</span></div>
+    ${MEAL_TYPES.map((type) => {
+      const list = meals.filter((m) => m.type === type);
+      if (!list.length && type === 'Outros') return '';
+      const sub = list.reduce((a, m) => a + m.kcal, 0);
+      return `<div class="card meal-group">
+        <div class="row between">
+          <div class="row" style="gap:8px"><span style="font-size:20px">${MEAL_ICONS[type]}</span><h3>${type}</h3></div>
+          <div class="row" style="gap:6px">${list.length ? `<span class="num tiny" style="font-weight:600;color:var(--ink-2)">${fmt(sub)} kcal</span>` : ''}
+            <button class="btn-2 addbtn" data-add-type="${type}" aria-label="Adicionar em ${type}">+</button></div>
+        </div>
+        ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((m) => `
+          <li>
+            ${m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : ''}
+            <div class="grow"><div class="name" style="white-space:normal">${esc(m.name)}</div>
+              <div class="tiny num">${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}</div></div>
+            <b class="num">${fmt(m.kcal)}</b>
+            <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
+            <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
+          </li>`).join('')}</ul>` : ''}
+      </div>`;
+    }).join('')}
 
     <div class="card">
       <div class="row between"><h2>Atividade</h2><button class="btn-ghost" data-go="atividade">Detalhes</button></div>
@@ -368,8 +389,11 @@ function renderHoje() {
       <div class="callout"><b>Ajuste sugerido:</b> seu peso está variando ${sug.trend > 0 ? '+' : ''}${r1(sug.trend)} kg/sem (plano: ${sug.planned > 0 ? '+' : ''}${r1(sug.planned)}).
       Sugiro ${sug.change > 0 ? 'aumentar' : 'reduzir'} a meta em ${Math.abs(sug.change)} kcal/dia.
       <div style="margin-top:8px"><button class="btn-ghost" data-go="progresso">Ver no Progresso ›</button></div></div>` : ''}
+
+    <button class="btn-ghost" data-go="doce" style="margin:18px auto 0;display:flex">🍫 Vontade de doce? Veja se cabe no dia ›</button>
   `;
   bindCommon();
+  $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; tab = 'registrar'; render(); });
   $$('[data-star-meal]').forEach((b) => b.onclick = () => {
     const m = day().meals.find((x) => x.id === b.dataset.starMeal);
     if (isFavorite(m.name)) { S.favorites = S.favorites.filter((f) => norm(f.name) !== norm(m.name)); toast('Removido dos favoritos'); }
@@ -412,7 +436,7 @@ function recentMeals() {
   for (let i = 0; i <= 21 && out.length < 8; i++) {
     const D = S.days[addDays(today(), -i)]; if (!D) continue;
     for (const m of [...D.meals].reverse()) {
-      const key = norm(m.name); if (seen.has(key) || m.type === 'Doce') continue;
+      const key = norm(m.name); if (seen.has(key)) continue;
       seen.add(key); out.push(m); if (out.length >= 8) break;
     }
   }
@@ -431,9 +455,13 @@ function logMeal(m, date = viewDate) {
 function renderRegistrar() {
   if (draft) return renderDraft();
   if (!regMode) regMode = S.settings.apiKey ? 'foto' : 'buscar';
+  if (!regType) regType = mealTypeByHour();
   const T = dayTotals();
   app.innerHTML = `
     ${header('Registrar', `${prettyDate(viewDate)} · restam ${fmt(Math.max(0, T.remaining))} kcal`)}
+    <div class="chips" id="mtype" role="radiogroup" aria-label="Qual refeição">
+      ${MEAL_TYPES.map((t) => `<button role="radio" aria-checked="${t === regType}" class="chip ${t === regType ? 'on' : ''}" data-mt="${t}"><span>${MEAL_ICONS[t]}</span>${MEAL_SHORT[t]}</button>`).join('')}
+    </div>
     <div class="card">
       <div class="seg seg-ico" id="seg">
         ${REG_MODES.map(([m, ico, label]) => `<button data-m="${m}" class="${regMode === m ? 'on' : ''}"><span>${ico}</span>${label}</button>`).join('')}
@@ -482,7 +510,10 @@ function renderRegistrar() {
   `;
   bindCommon();
   $$('#seg button').forEach((b) => b.onclick = () => { regMode = b.dataset.m; render(); });
-  if (regMode === 'buscar') bindSearch();
+  $$('#mtype .chip').forEach((b) => b.onclick = () => {
+    regType = b.dataset.mt;
+    $$('#mtype .chip').forEach((c) => { const on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
+  });  if (regMode === 'buscar') bindSearch();
   if (regMode === 'favoritos') renderFavs();
   $('#ph').onchange = async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
@@ -494,7 +525,7 @@ function renderRegistrar() {
     const btn = ev.currentTarget;
     if (regMode === 'manual') {
       const kcal = num($('#mk').value); if (!kcal) return toast('Informe as calorias.');
-      draft = { type: mealTypeByHour(), name: $('#mn').value || 'Refeição', thumb: null, confidence: null, notes: '',
+      draft = { type: regType || mealTypeByHour(), name: $('#mn').value || 'Refeição', thumb: null, confidence: null, notes: '',
         items: [{ name: $('#mn').value || 'Item', portion: '', kcal, protein_g: num($('#mp').value), carbs_g: num($('#mc').value), fat_g: num($('#mf').value) }] };
       return render();
     }
@@ -505,7 +536,7 @@ function renderRegistrar() {
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Analisando…`;
     try {
       const r = await analyzeMeal(photos, note);
-      draft = { type: mealTypeByHour(), name: r.meal_name, thumb: photos[0]?.thumb || null, confidence: r.confidence, notes: r.notes, items: r.items };
+      draft = { type: regType || mealTypeByHour(), name: r.meal_name, thumb: photos[0]?.thumb || null, confidence: r.confidence, notes: r.notes, items: r.items };
       regPhotos = [];
       render();
     } catch (e) {
@@ -579,7 +610,7 @@ function renderPlate() {
   </div>`;
   $$('[data-prm]', el).forEach((b) => b.onclick = () => { plate.splice(+b.dataset.prm, 1); renderPlate(); });
   $('#pgo').onclick = () => {
-    const type = mealTypeByHour();
+    const type = regType || mealTypeByHour();
     const name = plate.length === 1 ? `${plate[0].name} · ${plate[0].portion.replace(/ \(.*\)$/, '')}` : type;
     draft = { type, name, thumb: null, confidence: null, notes: '', items: plate.map((i) => ({ ...i })) };
     plate = [];
@@ -605,13 +636,13 @@ function renderFavs() {
         <button class="x" data-rec-star="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
         <button class="btn-2 addbtn" data-rec-add="${m.id}" aria-label="Registrar de novo">+</button></li>`).join('')}</ul>` : ''}`;
   const done = (m) => { save(); toast(`Registrado ✅ ${fmt(m.kcal)} kcal`); render(); };
-  $$('[data-fav-add]', el).forEach((b) => b.onclick = () => { const f = S.favorites.find((x) => x.id === b.dataset.favAdd); logMeal(f); done(f); });
+  $$('[data-fav-add]', el).forEach((b) => b.onclick = () => { const f = S.favorites.find((x) => x.id === b.dataset.favAdd); logMeal({ ...f, type: regType || f.type }); done(f); });
   $$('[data-fav-del]', el).forEach((b) => b.onclick = () => {
     const f = S.favorites.find((x) => x.id === b.dataset.favDel);
     if (!confirm(`Remover “${f.name}” dos favoritos?`)) return;
     S.favorites = S.favorites.filter((x) => x.id !== f.id); save(); render();
   });
-  $$('[data-rec-add]', el).forEach((b) => b.onclick = () => { const m = rec.find((x) => x.id === b.dataset.recAdd); logMeal(m); done(m); });
+  $$('[data-rec-add]', el).forEach((b) => b.onclick = () => { const m = rec.find((x) => x.id === b.dataset.recAdd); logMeal({ ...m, type: regType || m.type }); done(m); });
   $$('[data-rec-star]', el).forEach((b) => b.onclick = () => {
     const m = rec.find((x) => x.id === b.dataset.recStar);
     if (isFavorite(m.name)) S.favorites = S.favorites.filter((f) => norm(f.name) !== norm(m.name));
@@ -866,7 +897,7 @@ function bindCravingButtons() {
     const [name, kcal, withThumb] = b.dataset.quick.split('|');
     const k = num(kcal);
     // estimativa de macros de doce: 55% carbo, 35% gordura, 10% proteína
-    day(today()).meals.push({ id: uid(), type: 'Doce', name, time: new Date().toTimeString().slice(0, 5), kcal: r0(k),
+    day(today()).meals.push({ id: uid(), type: 'Outros', name, time: new Date().toTimeString().slice(0, 5), kcal: r0(k),
       p: r1(k * 0.1 / 4), c: r1(k * 0.55 / 4), f: r1(k * 0.35 / 9), thumb: withThumb ? cravingResult?._thumb || null : null, items: [] });
     save(); cravingResult = null; toast('Registrado 🍫'); viewDate = today(); go('hoje');
   });
