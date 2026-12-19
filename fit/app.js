@@ -809,7 +809,7 @@ function renderAtividade() {
     if (h.active != null && (h.active > 4000 || (h.steps != null && h.steps > 1000 && h.active === h.steps))) {
       h.active = null;
       toast('Energia ativa parece errada (igual aos passos?). Importei só os passos — confira a 1ª variável no Atalho.', 5000);
-      if (applyHealth(h, viewDate)) render();
+      if (applyHealth(h, viewDate)) { const hd = day(h.date || viewDate).health; if (hd) hd.active = null; save(); render(); }
       return;
     }
     if (applyHealth(h, viewDate)) { toast(`Importado: ${h.active != null ? fmt(h.active) + ' kcal ativas' : ''}${h.steps != null ? ' · ' + fmt(h.steps) + ' passos' : ''}`); render(); }
