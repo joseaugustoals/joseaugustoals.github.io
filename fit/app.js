@@ -806,6 +806,12 @@ function renderAtividade() {
   $$('[data-del-act]').forEach((b) => b.onclick = () => { const D2 = day(); D2.acts = D2.acts.filter((a) => a.id !== b.dataset.delAct); save(); render(); });
   const doImport = (txt) => {
     const h = parseHealth(txt);
+    if (h.active != null && (h.active > 4000 || (h.steps != null && h.steps > 1000 && h.active === h.steps))) {
+      h.active = null;
+      toast('Energia ativa parece errada (igual aos passos?). Importei só os passos — confira a 1ª variável no Atalho.', 5000);
+      if (applyHealth(h, viewDate)) render();
+      return;
+    }
     if (applyHealth(h, viewDate)) { toast(`Importado: ${h.active != null ? fmt(h.active) + ' kcal ativas' : ''}${h.steps != null ? ' · ' + fmt(h.steps) + ' passos' : ''}`); render(); }
     else toast('Não encontrei dados. O texto deve ter active=… e/ou steps=…', 4000);
   };
