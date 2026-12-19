@@ -746,6 +746,46 @@ function addWeight(date, kg) {
   S.weights.push({ date, kg: r1(kg) });
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
 }
+/* Sincronização automática via ntfy.sh: o Atalho faz POST do texto FIT;… num tópico secreto, o app busca ao abrir. */
+function syncTopic() {
+  if (!S.settings.syncTopic) {
+    const a = new Uint8Array(12); crypto.getRandomValues(a);
+    S.settings.syncTopic = 'fitcoach-' + [...a].map((b) => (b % 36).toString(36)).join('');
+    save();
+  }
+  return S.settings.syncTopic;
+}
+const syncUrl = () => `https://ntfy.sh/${syncTopic()}`;
+function sanitizeHealth(h) {
+  if (h.active != null && (h.active > 4000 || (h.steps != null && h.steps > 1000 && h.active === h.steps))) h.active = null;
+  return h;
+}
+let syncBusy = false;
+async function pullHealth(manual = false) {
+  if (!S.profile || syncBusy) return 0;
+  syncBusy = true;
+  try {
+    const r = await fetch(`${syncUrl()}/json?poll=1&since=all`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const last = S.settings.syncLast || 0; let newest = last, n = 0, lastH = null;
+    for (const line of (await r.text()).split('\n')) {
+      let m; try { m = JSON.parse(line); } catch { continue; }
+      if (m.event !== 'message' || !(m.time > last)) continue;
+      const h = sanitizeHealth(parseHealth(m.message));
+      if (applyHealth(h, iso(new Date(m.time * 1000)))) { n++; lastH = h; }
+      newest = Math.max(newest, m.time);
+    }
+    S.settings.syncCheck = Date.now();
+    if (newest > last) S.settings.syncLast = newest;
+    save();
+    if (n) { toast(`Saúde sincronizado ✅${lastH?.active != null ? ' ' + fmt(lastH.active) + ' kcal' : ''}${lastH?.steps != null ? ' · ' + fmt(lastH.steps) + ' passos' : ''}`); render(); }
+    else if (manual) { toast('Nada novo. Rode o atalho e tente de novo.'); render(); }
+    return n;
+  } catch { if (manual) toast('Não consegui buscar agora (sem internet?).'); return 0; }
+  finally { syncBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullHealth(); });
+
 function renderAtividade() {
   const T = dayTotals();
   const D = T.D;
@@ -758,7 +798,17 @@ function renderAtividade() {
           <div><div class="tiny">Passos</div><b>${D.health.steps != null ? fmt(D.health.steps) : '—'}</b></div>
           <div><div class="tiny">Atualizado</div><b>${new Date(D.health.ts).toTimeString().slice(0, 5)}</b></div>
         </div>` : `<p class="sub">Ainda sem dados importados para este dia.</p>`}
-      <label for="htxt" style="margin-top:12px">📋 Importar do Saúde: rode o atalho, depois <b>toque e segure</b> no campo abaixo → <b>Colar</b></label>
+      <div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px">
+        <b>⚡ Automático (sem colar)</b>
+        <p class="tiny" style="margin:6px 0">O atalho envia os números para este endereço e o app busca sozinho quando você abre.</p>
+        <code id="surl" style="display:block;word-break:break-all;user-select:all;-webkit-user-select:all;padding:8px;border-radius:8px;background:var(--bg)">${syncUrl()}</code>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn-2" id="scopy">Copiar endereço</button>
+          <button class="btn-2" id="spull">Buscar agora</button>
+        </div>
+        <p class="tiny" style="margin-top:6px">${S.settings.syncLast ? 'Último envio recebido: ' + new Date(S.settings.syncLast * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Ainda nenhum envio recebido.'}</p>
+      </div>
+      <label for="htxt" style="margin-top:12px">📋 Ou manual: rode o atalho, depois <b>toque e segure</b> no campo abaixo → <b>Colar</b></label>
       <textarea id="htxt" rows="2" placeholder="Toque e segure aqui → Colar" style="margin-top:6px"></textarea>
       <button class="btn-2 full" id="hgo" style="margin-top:8px">Importar texto colado</button>
       <details style="margin-top:12px">
@@ -769,8 +819,9 @@ function renderAtividade() {
           <li>Adicione <b>Encontrar Amostras de Saúde</b>: Tipo = <b>Energia Ativa</b>, Data de Início = <b>Hoje</b>. Depois <b>Calcular Estatísticas</b> → <b>Soma</b>.</li>
           <li>Repita para <b>Passos</b> (Soma). Opcional: <b>Peso</b>, ordenado pelo mais recente, limite 1.</li>
           <li>Adicione <b>Texto</b> com: <code>FIT;active=[Soma energia];steps=[Soma passos];weight=[Peso]</code> (toque nas variáveis para inseri-las).</li>
-          <li>Adicione <b>Copiar para Área de Transferência</b>.</li>
-          <li>Rode o atalho, abra o FitCoach → Atividade, toque e segure no campo de importação → <b>Colar</b>. Importa sozinho.</li>
+          <li>Adicione <b>Obter Conteúdo do URL</b>: URL = o endereço ⚡ acima; em ▸ mude <b>Método</b> para <b>POST</b>, <b>Corpo</b> para <b>Arquivo</b> e escolha a variável <b>Texto</b>.</li>
+          <li>Em Atalhos → Automação, agende para rodar todo dia (Executar Imediatamente). Ao abrir o FitCoach, ele busca sozinho.</li>
+          <li>Sem internet? Troque o passo 5 por <b>Copiar para Área de Transferência</b> e cole no campo manual.</li>
         </ol>
       </details>
     </div>
@@ -806,7 +857,7 @@ function renderAtividade() {
   $$('[data-del-act]').forEach((b) => b.onclick = () => { const D2 = day(); D2.acts = D2.acts.filter((a) => a.id !== b.dataset.delAct); save(); render(); });
   const doImport = (txt) => {
     const h = parseHealth(txt);
-    if (h.active != null && (h.active > 4000 || (h.steps != null && h.steps > 1000 && h.active === h.steps))) {
+    if (h.active != null && sanitizeHealth({ ...h }).active == null) {
       h.active = null;
       toast('Energia ativa parece errada (igual aos passos?). Importei só os passos — confira a 1ª variável no Atalho.', 5000);
       if (applyHealth(h, viewDate)) { const hd = day(h.date || viewDate).health; if (hd) hd.active = null; save(); render(); }
@@ -815,6 +866,11 @@ function renderAtividade() {
     if (applyHealth(h, viewDate)) { toast(`Importado: ${h.active != null ? fmt(h.active) + ' kcal ativas' : ''}${h.steps != null ? ' · ' + fmt(h.steps) + ' passos' : ''}`); render(); }
     else toast('Não encontrei dados. O texto deve ter active=… e/ou steps=…', 4000);
   };
+  $('#scopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(syncUrl()); toast('Endereço copiado ✅'); }
+    catch { toast('Toque e segure no endereço → Copiar'); }
+  };
+  $('#spull').onclick = () => pullHealth(true);
   const ht = $('#htxt');
   ht.oninput = () => { if (/(active|steps|passos|weight|peso)\s*[=:]\s*\d/i.test(ht.value)) doImport(ht.value); };
   $('#hgo').onclick = () => doImport(ht.value);
@@ -1186,4 +1242,5 @@ function renderAjustes() {
   }
 })();
 render();
+pullHealth();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
