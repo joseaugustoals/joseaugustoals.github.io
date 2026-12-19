@@ -758,12 +758,9 @@ function renderAtividade() {
           <div><div class="tiny">Passos</div><b>${D.health.steps != null ? fmt(D.health.steps) : '—'}</b></div>
           <div><div class="tiny">Atualizado</div><b>${new Date(D.health.ts).toTimeString().slice(0, 5)}</b></div>
         </div>` : `<p class="sub">Ainda sem dados importados para este dia.</p>`}
-      <button class="full" id="paste" style="margin-top:12px">📋 Importar do Saúde (colar)</button>
-      <details style="margin-top:12px">
-        <summary>Colar manualmente</summary>
-        <textarea id="htxt" placeholder="FIT;active=520;steps=9400;weight=82,4" style="margin-top:8px"></textarea>
-        <button class="btn-2 full" id="hgo" style="margin-top:8px">Importar texto</button>
-      </details>
+      <label for="htxt" style="margin-top:12px">📋 Importar do Saúde: rode o atalho, depois <b>toque e segure</b> no campo abaixo → <b>Colar</b></label>
+      <textarea id="htxt" rows="2" placeholder="Toque e segure aqui → Colar" style="margin-top:6px"></textarea>
+      <button class="btn-2 full" id="hgo" style="margin-top:8px">Importar texto colado</button>
       <details style="margin-top:12px">
         <summary>Como conectar ao app Saúde (1 vez só)</summary>
         <p class="tiny" style="margin:8px 0">O iPhone não deixa apps web lerem o Saúde direto. A ponte é um Atalho que lê os dados e copia para cá:</p>
@@ -772,8 +769,8 @@ function renderAtividade() {
           <li>Adicione <b>Encontrar Amostras de Saúde</b>: Tipo = <b>Energia Ativa</b>, Data de Início = <b>Hoje</b>. Depois <b>Calcular Estatísticas</b> → <b>Soma</b>.</li>
           <li>Repita para <b>Passos</b> (Soma). Opcional: <b>Peso</b>, ordenado pelo mais recente, limite 1.</li>
           <li>Adicione <b>Texto</b> com: <code>FIT;active=[Soma energia];steps=[Soma passos];weight=[Peso]</code> (toque nas variáveis para inseri-las).</li>
-          <li>Adicione <b>Copiar para Área de Transferência</b> e, por fim, <b>Mostrar Notificação</b> “Dados copiados — abra o FitCoach”.</li>
-          <li>Rode o atalho, abra o FitCoach e toque em <b>Importar do Saúde</b>. Dica: em Atalhos → Automação, agende para rodar todo dia às 21h.</li>
+          <li>Adicione <b>Copiar para Área de Transferência</b>.</li>
+          <li>Rode o atalho, abra o FitCoach → Atividade, toque e segure no campo de importação → <b>Colar</b>. Importa sozinho.</li>
         </ol>
       </details>
     </div>
@@ -812,11 +809,9 @@ function renderAtividade() {
     if (applyHealth(h, viewDate)) { toast(`Importado: ${h.active != null ? fmt(h.active) + ' kcal ativas' : ''}${h.steps != null ? ' · ' + fmt(h.steps) + ' passos' : ''}`); render(); }
     else toast('Não encontrei dados. O texto deve ter active=… e/ou steps=…', 4000);
   };
-  $('#paste').onclick = async () => {
-    try { doImport(await navigator.clipboard.readText()); }
-    catch { toast('Não consegui ler a área de transferência. Use “Colar manualmente”.', 4000); }
-  };
-  $('#hgo').onclick = () => doImport($('#htxt').value);
+  const ht = $('#htxt');
+  ht.oninput = () => { if (/(active|steps|passos|weight|peso)\s*[=:]\s*\d/i.test(ht.value)) doImport(ht.value); };
+  $('#hgo').onclick = () => doImport(ht.value);
 }
 
 /* ----- DOCE ----- */
