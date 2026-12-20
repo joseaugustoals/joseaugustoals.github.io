@@ -86,9 +86,9 @@ export const FOODS = [
   ['Manteiga', 726, 0.4, 0.1, 82.4, [['colher de chá', 5]]],
   ['Margarina', 596, 0, 0, 67, [['colher de chá', 5]]],
   ['Whey protein', 400, 80, 8, 6, [['scoop', 30]]],
-  // Combos: 1 scoop whey (30 g) + 200 ml leite integral (+ 1 banana prata 70 g)
-  ['Combo whey + leite (1 scoop + 200 ml)', 105.2, 12.96, 4.78, 3.57, [['dose', 230]]],
-  ['Combo whey + leite + banana', 103.7, 10.23, 9.73, 2.77, [['dose', 300]]],
+  // Combos: 1 scoop whey (30 g) + 200 ml leite desnatado (+ 1 banana prata 70 g)
+  ['Combo whey + leite desnatado (1 scoop + 200 ml)', 82.6, 13.39, 5.39, 0.87, [['dose', 230]]],
+  ['Combo whey + leite desnatado + banana', 86.2, 10.57, 10.2, 0.69, [['dose', 300]]],
   // Frutas
   ['Banana prata', 98, 1.3, 26, 0.1, [['unidade', 70]]],
   ['Banana nanica', 92, 1.4, 23.8, 0.1, [['unidade', 90]]],
