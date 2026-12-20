@@ -366,9 +366,9 @@ function renderHoje() {
         ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((m) => `
           <li>
             ${m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : ''}
-            <div class="grow"><div class="name" style="white-space:normal">${esc(m.name)}</div>
-              <div class="tiny num">${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}</div></div>
-            <b class="num">${fmt(m.kcal)}</b>
+            <div class="grow" data-open-meal="${m.id}" role="button" tabindex="0" style="cursor:pointer"><div class="name" style="white-space:normal">${esc(m.name)} <span style="color:var(--ink-2)">›</span></div>
+              <div class="tiny num">${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}${m.items?.length > 1 ? ` · ${m.items.length} itens` : ''}</div></div>
+            <b class="num" data-open-meal="${m.id}" style="cursor:pointer">${fmt(m.kcal)}</b>
             <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
             <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
           </li>`).join('')}</ul>` : ''}
@@ -394,6 +394,14 @@ function renderHoje() {
   `;
   bindCommon();
   $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; tab = 'registrar'; render(); });
+  $$('[data-open-meal]').forEach((b) => b.onclick = () => {
+    const m = day().meals.find((x) => x.id === b.dataset.openMeal); if (!m) return;
+    const items = m.items?.length ? m.items.map((i) => ({ ...i }))
+      : [{ name: m.name, portion: '', kcal: m.kcal, protein_g: m.p, carbs_g: m.c, fat_g: m.f }];
+    draft = { type: m.type, name: m.name, thumb: m.thumb, confidence: null, notes: '', items,
+      editId: m.id, editDate: viewDate, editTime: m.time, origKcal: m.kcal, fav: false };
+    tab = 'registrar'; render();
+  });
   $$('[data-star-meal]').forEach((b) => b.onclick = () => {
     const m = day().meals.find((x) => x.id === b.dataset.starMeal);
     if (isFavorite(m.name)) { S.favorites = S.favorites.filter((f) => norm(f.name) !== norm(m.name)); toast('Removido dos favoritos'); }
@@ -656,10 +664,11 @@ function draftTotals() {
 function renderDraft() {
   const t = draftTotals();
   const T = dayTotals();
-  const after = T.remaining - t.kcal;
+  const ed = !!draft.editId;
+  const after = T.remaining + (ed ? num(draft.origKcal) : 0) - t.kcal;
   const conf = { alta: ['', 'confiança alta'], media: ['warn', 'confiança média'], baixa: ['bad', 'confiança baixa'] }[draft.confidence];
   app.innerHTML = `
-    ${header('Confira', 'Ajuste as quantidades se precisar')}
+    ${ed ? header('Refeição', `Lançada às ${esc(draft.editTime || '')} · altere e toque em Salvar`) : header('Confira', 'Ajuste as quantidades se precisar')}
     <div class="card">
       <div class="row">
         ${draft.thumb ? `<img class="thumb" src="${draft.thumb}" alt="" style="width:64px;height:64px">` : ''}
@@ -683,13 +692,13 @@ function renderDraft() {
       <div class="tiny num">Proteína ${r0(t.p)} g · Carbo ${r0(t.c)} g · Gordura ${r0(t.f)} g</div>
       ${draft.notes ? `<div class="callout">${esc(draft.notes)}</div>` : ''}
       <div class="callout" style="background:${after < 0 ? 'var(--bad-soft)' : 'var(--accent-soft)'}">
-        Depois desta refeição: <b style="color:${after < 0 ? 'var(--bad)' : 'var(--accent)'}">${after < 0 ? `${fmt(-after)} kcal acima da meta` : `restam ${fmt(after)} kcal`}</b>
+        ${ed ? 'Com esta refeição' : 'Depois desta refeição'}: <b style="color:${after < 0 ? 'var(--bad)' : 'var(--accent)'}">${after < 0 ? `${fmt(-after)} kcal acima da meta` : `restam ${fmt(after)} kcal`}</b>
       </div>
       <label class="row" style="margin-top:14px;font-size:15px;color:var(--ink);cursor:pointer">
         <input type="checkbox" id="dfav" style="width:22px;height:22px;flex:none" ${draft.fav ? 'checked' : ''}> ⭐ Salvar também como favorito
       </label>
       <div class="grid2" style="margin-top:14px">
-        <button class="btn-2" id="cancel">Descartar</button>
+        <button class="btn-2" id="cancel">${ed ? 'Fechar' : 'Descartar'}</button>
         <button id="save">Salvar</button>
       </div>
     </div>`;
@@ -700,13 +709,18 @@ function renderDraft() {
   });
   $$('[data-rm]').forEach((b) => b.onclick = () => { draft.items.splice(+b.dataset.rm, 1); draft.name = $('#dn').value; draft.type = $('#dt').value; render(); });
   $('#dfav').onchange = (e) => { draft.fav = e.target.checked; };
-  $('#cancel').onclick = () => { draft = null; render(); };
+  $('#cancel').onclick = () => { draft = null; ed ? go('hoje') : render(); };
   $('#save').onclick = () => {
     const tt = draftTotals();
     const m = { type: $('#dt').value, name: $('#dn').value.trim() || 'Refeição', kcal: tt.kcal, p: tt.p, c: tt.c, f: tt.f, thumb: draft.thumb, items: draft.items };
-    logMeal(m);
+    let edited = false;
+    if (ed) {
+      const D = day(draft.editDate); const ix = D.meals.findIndex((x) => x.id === draft.editId);
+      if (ix >= 0) { const o = D.meals[ix]; D.meals[ix] = { ...o, type: m.type, name: m.name, kcal: r0(m.kcal), p: r1(m.p), c: r1(m.c), f: r1(m.f), items: m.items }; edited = true; }
+    }
+    if (!edited) logMeal(m);
     const favAdded = $('#dfav').checked && addFavorite(m);
-    save(); draft = null; toast(favAdded ? 'Refeição salva e favoritada ⭐' : 'Refeição salva ✅'); go('hoje');
+    save(); draft = null; toast(favAdded ? 'Refeição salva e favoritada ⭐' : edited ? 'Refeição atualizada ✅' : 'Refeição salva ✅'); go('hoje');
   };
 }
 
