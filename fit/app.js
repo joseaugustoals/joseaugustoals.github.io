@@ -305,9 +305,34 @@ function ring(pct, label, value, color = 'var(--accent)') {
       stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/></svg>
     <div class="center"><b class="num">${value}</b><span>${label}</span></div></div>`;
 }
-function macroBar(name, val, target, color) {
+let macroView = null;
+function macroDetail(meals, T) {
+  const k = macroView;
+  const NAMES = { p: 'Proteína', c: 'Carboidrato', f: 'Gordura' };
+  const COLORS = { p: 'var(--blue)', c: 'var(--warn)', f: 'var(--bad)' };
+  const IK = { p: 'protein_g', c: 'carbs_g', f: 'fat_g' };
+  const rows = [];
+  for (const m of meals) {
+    if (m.items?.length) for (const it of m.items) rows.push({ name: itemLabel(it), type: m.type, g: num(it[IK[k]]) });
+    else rows.push({ name: m.name, type: m.type, g: num(m[k]) });
+  }
+  const total = rows.reduce((a, r) => a + r.g, 0);
+  const list = rows.filter((r) => r.g >= 0.5).sort((a, b) => b.g - a.g);
+  const target = T.macroTarget[k]; const left = target - T.eaten[k];
+  return `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+    <div class="row between"><h3 style="margin:0">${NAMES[k]} por alimento</h3><button class="x" data-macro-close aria-label="Fechar">×</button></div>
+    ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((r) => `<li>
+      <div class="grow"><div class="name" style="white-space:normal">${MEAL_ICONS[r.type] || ''} ${esc(r.name)}</div>
+        <div class="bar" style="margin-top:6px"><i style="width:${total ? (r.g / total) * 100 : 0}%;background:${COLORS[k]}"></i></div></div>
+      <div style="text-align:right"><b class="num">${r0(r.g)} g</b><div class="tiny num">${total ? r0((r.g / total) * 100) : 0}%</div></div></li>`).join('')}</ul>`
+      : `<p class="sub">Nenhum alimento com ${NAMES[k].toLowerCase()} lançado hoje.</p>`}
+    <p class="tiny" style="margin-top:8px">${left >= 0 ? `Faltam <b>${r0(left)} g</b> para a meta de ${r0(target)} g.` : `<b>${r0(-left)} g acima</b> da meta de ${r0(target)} g.`}</p>
+  </div>`;
+} // 'p' | 'c' | 'f' — detalhe aberto na tela Hoje
+function macroBar(name, val, target, color, key) {
   const pct = target ? Math.min(100, (val / target) * 100) : 0;
-  return `<div class="macro"><div class="muted">${name}</div><b class="num">${r0(val)}</b><span class="tiny"> / ${r0(target)} g</span>
+  const on = macroView === key;
+  return `<div class="macro" data-macro="${key}" role="button" tabindex="0" aria-expanded="${on}" style="cursor:pointer;border-radius:10px;${on ? 'outline:2px solid ' + color + ';outline-offset:4px' : ''}"><div class="muted">${name} <span style="font-size:11px">${on ? '▲' : '▼'}</span></div><b class="num">${r0(val)}</b><span class="tiny"> / ${r0(target)} g</span>
     <div class="bar"><i style="width:${pct}%;background:${color}"></i></div></div>`;
 }
 const MEAL_ICONS = { 'Café da manhã': '☕️', 'Lanche da manhã': '🍎', 'Almoço': '🍽️', 'Lanche da tarde': '🥪', 'Jantar': '🌙', 'Outros': '🍫' };
@@ -347,10 +372,11 @@ function renderHoje() {
         </dl>
       </div>
       <div class="grid3" style="margin-top:14px">
-        ${macroBar('Proteína', T.eaten.p, T.macroTarget.p, 'var(--blue)')}
-        ${macroBar('Carbo', T.eaten.c, T.macroTarget.c, 'var(--warn)')}
-        ${macroBar('Gordura', T.eaten.f, T.macroTarget.f, 'var(--bad)')}
+        ${macroBar('Proteína', T.eaten.p, T.macroTarget.p, 'var(--blue)', 'p')}
+        ${macroBar('Carbo', T.eaten.c, T.macroTarget.c, 'var(--warn)', 'c')}
+        ${macroBar('Gordura', T.eaten.f, T.macroTarget.f, 'var(--bad)', 'f')}
       </div>
+      ${macroView ? macroDetail(meals, T) : ''}
     </div>
 
     <div class="row between" style="margin:22px 2px 0"><h2 style="margin:0">Refeições</h2><span class="tiny num">${fmt(T.eaten.kcal)} kcal no dia</span></div>
@@ -404,6 +430,8 @@ function renderHoje() {
     <button class="btn-ghost" data-go="doce" style="margin:18px auto 0;display:flex">🍫 Vontade de doce? Veja se cabe no dia ›</button>
   `;
   bindCommon();
+  $$('[data-macro]').forEach((b) => b.onclick = () => { macroView = macroView === b.dataset.macro ? null : b.dataset.macro; render(); });
+  $$('[data-macro-close]').forEach((b) => b.onclick = () => { macroView = null; render(); });
   $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; editCtx = null; tab = 'registrar'; render(); });
   $$('[data-open-meal]').forEach((b) => b.onclick = () => {
     const m = day().meals.find((x) => x.id === b.dataset.openMeal); if (!m) return;
