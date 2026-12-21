@@ -364,11 +364,21 @@ function renderHoje() {
           <div class="row" style="gap:6px">${list.length ? `<span class="num tiny" style="font-weight:600;color:var(--ink-2)">${fmt(sub)} kcal</span>` : ''}
             <button class="btn-2 addbtn" data-add-type="${type}" aria-label="Adicionar em ${type}">+</button></div>
         </div>
-        ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((m) => `
+        ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((m) => m.items?.length > 1
+          ? m.items.map((it, ix) => { const nm = itemLabel(it); return `
+          <li>
+            ${ix === 0 && m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : ''}
+            <div class="grow" data-open-meal="${m.id}" role="button" tabindex="0" style="cursor:pointer"><div class="name" style="white-space:normal">${esc(nm)} <span style="color:var(--ink-2)">›</span></div>
+              <div class="tiny num">${esc(m.time)} · P ${r0(it.protein_g)} · C ${r0(it.carbs_g)} · G ${r0(it.fat_g)}</div></div>
+            <b class="num" data-open-meal="${m.id}" style="cursor:pointer">${fmt(it.kcal)}</b>
+            <button class="x" data-star-item="${m.id}:${ix}" aria-label="Favoritar">${isFavorite(nm) ? '★' : '☆'}</button>
+            <button class="x" data-del-item="${m.id}:${ix}" aria-label="Apagar">×</button>
+          </li>`; }).join('')
+          : `
           <li>
             ${m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : ''}
             <div class="grow" data-open-meal="${m.id}" role="button" tabindex="0" style="cursor:pointer"><div class="name" style="white-space:normal">${esc(m.name)} <span style="color:var(--ink-2)">›</span></div>
-              <div class="tiny num">${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}${m.items?.length > 1 ? ` · ${m.items.length} itens` : ''}</div></div>
+              <div class="tiny num">${esc(m.time)} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}</div></div>
             <b class="num" data-open-meal="${m.id}" style="cursor:pointer">${fmt(m.kcal)}</b>
             <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
             <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
@@ -409,6 +419,23 @@ function renderHoje() {
     else { addFavorite(m); toast('Adicionado aos favoritos ⭐'); }
     save(); render();
   });
+  const itemRef = (v) => { const [id, ix] = v.split(':'); const m = day().meals.find((x) => x.id === id); return [m, m?.items?.[+ix], +ix]; };
+  $$('[data-star-item]').forEach((b) => b.onclick = () => {
+    const [m, it] = itemRef(b.dataset.starItem); if (!it) return;
+    const nm = itemLabel(it);
+    if (isFavorite(nm)) { S.favorites = S.favorites.filter((f) => norm(f.name) !== norm(nm)); toast('Removido dos favoritos'); }
+    else { addFavorite({ name: nm, type: m.type, kcal: it.kcal, p: it.protein_g, c: it.carbs_g, f: it.fat_g, items: [{ ...it }] }); toast('Adicionado aos favoritos ⭐'); }
+    save(); render();
+  });
+  $$('[data-del-item]').forEach((b) => b.onclick = () => {
+    const [m, it, ix] = itemRef(b.dataset.delItem); if (!it) return;
+    if (!confirm(`Apagar “${itemLabel(it)}”?`)) return;
+    m.items.splice(ix, 1);
+    const t = m.items.reduce((a, i) => ({ kcal: a.kcal + num(i.kcal), p: a.p + num(i.protein_g), c: a.c + num(i.carbs_g), f: a.f + num(i.fat_g) }), { kcal: 0, p: 0, c: 0, f: 0 });
+    Object.assign(m, { kcal: r0(t.kcal), p: r1(t.p), c: r1(t.c), f: r1(t.f) });
+    if (m.items.length === 1 && MEAL_TYPES.includes(m.name)) m.name = itemLabel(m.items[0]);
+    save(); render();
+  });
   $$('[data-del-meal]').forEach((b) => b.onclick = () => {
     if (!confirm('Apagar esta refeição?')) return;
     const D = day(); D.meals = D.meals.filter((m) => m.id !== b.dataset.delMeal); save(); render();
@@ -422,6 +449,10 @@ let plate = [];        // itens montados pela busca de alimentos
 let searchQuery = '';
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const REG_MODES = [['foto', '📷', 'Foto'], ['buscar', '🔎', 'Buscar'], ['favoritos', '⭐', 'Favoritos'], ['texto', '✍️', 'Texto'], ['manual', '🔢', 'Manual']];
+function itemLabel(it) {
+  const por = String(it.portion || '').replace(/ \(.*\)$/, '');
+  return por ? `${it.name} · ${por}` : it.name;
+}
 function pluralUnit(label) {
   // "unidade" → "unidades", "colher de sopa" → "colheres de sopa", "fatia média" → "fatias médias"
   if (/^(meia|meio|1\/2|long)\b/i.test(label)) return label;
