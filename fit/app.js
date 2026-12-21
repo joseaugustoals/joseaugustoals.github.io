@@ -281,7 +281,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 function go(t) { tab = t; render(); }
-$$('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'registrar') regType = null; go(b.dataset.tab); }));
+$$('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'registrar') regType = null; editCtx = null; go(b.dataset.tab); }));
 
 function header(title, sub, extra = '') {
   return `<div class="row between"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${extra}</div>`;
@@ -325,6 +325,7 @@ function migrateType(type, time = '') {
   return 'Outros';
 }
 let regType = null; // refeição escolhida no topo da tela de registro
+let editCtx = null; // refeição lançada que está recebendo alimentos novos
 
 /* ----- HOJE ----- */
 function renderHoje() {
@@ -393,7 +394,7 @@ function renderHoje() {
     <button class="btn-ghost" data-go="doce" style="margin:18px auto 0;display:flex">🍫 Vontade de doce? Veja se cabe no dia ›</button>
   `;
   bindCommon();
-  $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; tab = 'registrar'; render(); });
+  $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; editCtx = null; tab = 'registrar'; render(); });
   $$('[data-open-meal]').forEach((b) => b.onclick = () => {
     const m = day().meals.find((x) => x.id === b.dataset.openMeal); if (!m) return;
     const items = m.items?.length ? m.items.map((i) => ({ ...i }))
@@ -467,7 +468,9 @@ function renderRegistrar() {
   const T = dayTotals();
   app.innerHTML = `
     ${header('Registrar', `${prettyDate(viewDate)} · restam ${fmt(Math.max(0, T.remaining))} kcal`)}
-    <div class="chips" id="mtype" role="radiogroup" aria-label="Qual refeição">
+    ${editCtx ? `<div class="callout" style="margin-top:12px">➕ Adicionando à refeição <b>${esc(editCtx.name)}</b> (${editCtx.items.length} ${editCtx.items.length === 1 ? 'item' : 'itens'}). Escolha o alimento abaixo.
+      <div style="margin-top:8px"><button class="btn-ghost" id="ectxback">‹ Voltar para a refeição</button></div></div>` : ''}
+    <div class="chips ${editCtx ? 'hidden' : ''}" id="mtype" role="radiogroup" aria-label="Qual refeição">
       ${MEAL_TYPES.map((t) => `<button role="radio" aria-checked="${t === regType}" class="chip ${t === regType ? 'on' : ''}" data-mt="${t}"><span>${MEAL_ICONS[t]}</span>${MEAL_SHORT[t]}</button>`).join('')}
     </div>
     <div class="card">
@@ -521,7 +524,9 @@ function renderRegistrar() {
   $$('#mtype .chip').forEach((b) => b.onclick = () => {
     regType = b.dataset.mt;
     $$('#mtype .chip').forEach((c) => { const on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
-  });  if (regMode === 'buscar') bindSearch();
+  });
+  if (editCtx) $('#ectxback').onclick = () => { draft = editCtx; editCtx = null; render(); };
+  if (regMode === 'buscar') bindSearch();
   if (regMode === 'favoritos') renderFavs();
   $('#ph').onchange = async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
@@ -661,13 +666,18 @@ function renderFavs() {
         <button class="x" data-rec-star="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
         <button class="btn-2 addbtn" data-rec-add="${m.id}" aria-label="Registrar de novo">+</button></li>`).join('')}</ul>` : ''}`;
   const done = (m) => { save(); toast(`Registrado ✅ ${fmt(m.kcal)} kcal`); render(); };
-  $$('[data-fav-add]', el).forEach((b) => b.onclick = () => { const f = S.favorites.find((x) => x.id === b.dataset.favAdd); logMeal({ ...f, type: regType || f.type }); done(f); });
+  const toDraft = (m) => {
+    draft = { type: m.type, name: m.name, thumb: null, confidence: null, notes: '',
+      items: m.items?.length ? m.items.map((i) => ({ ...i })) : [{ name: m.name, portion: '', kcal: m.kcal, protein_g: m.p, carbs_g: m.c, fat_g: m.f }] };
+    render();
+  };
+  $$('[data-fav-add]', el).forEach((b) => b.onclick = () => { const f = S.favorites.find((x) => x.id === b.dataset.favAdd); if (editCtx) return toDraft(f); logMeal({ ...f, type: regType || f.type }); done(f); });
   $$('[data-fav-del]', el).forEach((b) => b.onclick = () => {
     const f = S.favorites.find((x) => x.id === b.dataset.favDel);
     if (!confirm(`Remover “${f.name}” dos favoritos?`)) return;
     S.favorites = S.favorites.filter((x) => x.id !== f.id); save(); render();
   });
-  $$('[data-rec-add]', el).forEach((b) => b.onclick = () => { const m = rec.find((x) => x.id === b.dataset.recAdd); logMeal({ ...m, type: regType || m.type }); done(m); });
+  $$('[data-rec-add]', el).forEach((b) => b.onclick = () => { const m = rec.find((x) => x.id === b.dataset.recAdd); if (editCtx) return toDraft(m); logMeal({ ...m, type: regType || m.type }); done(m); });
   $$('[data-rec-star]', el).forEach((b) => b.onclick = () => {
     const m = rec.find((x) => x.id === b.dataset.recStar);
     if (isFavorite(m.name)) S.favorites = S.favorites.filter((f) => norm(f.name) !== norm(m.name));
@@ -679,6 +689,12 @@ function draftTotals() {
   return draft.items.reduce((a, i) => ({ kcal: a.kcal + num(i.kcal), p: a.p + num(i.protein_g), c: a.c + num(i.carbs_g), f: a.f + num(i.fat_g) }), { kcal: 0, p: 0, c: 0, f: 0 });
 }
 function renderDraft() {
+  if (editCtx && !draft.editId) {
+    const added = draft.items.length;
+    draft = { ...editCtx, items: [...editCtx.items, ...draft.items], notes: draft.notes || '', confidence: null };
+    editCtx = null;
+    setTimeout(() => toast(`${added} ${added === 1 ? 'alimento adicionado' : 'alimentos adicionados'} — toque em Salvar`), 50);
+  }
   const t = draftTotals();
   const T = dayTotals();
   const ed = !!draft.editId;
@@ -705,6 +721,7 @@ function renderDraft() {
             <td><button class="x" data-rm="${ix}" aria-label="Remover">×</button></td></tr>`).join('')}
         </tbody>
       </table>
+      ${ed ? `<button class="btn-2 full" id="addmore" style="margin-top:10px">＋ Adicionar alimento</button>` : ''}
       <div class="row between" style="margin-top:12px"><b>Total</b><b class="num">${fmt(t.kcal)} kcal</b></div>
       <div class="tiny num">Proteína ${r0(t.p)} g · Carbo ${r0(t.c)} g · Gordura ${r0(t.f)} g</div>
       ${draft.notes ? `<div class="callout">${esc(draft.notes)}</div>` : ''}
@@ -726,6 +743,12 @@ function renderDraft() {
   });
   $$('[data-rm]').forEach((b) => b.onclick = () => { draft.items.splice(+b.dataset.rm, 1); draft.name = $('#dn').value; draft.type = $('#dt').value; render(); });
   $('#dfav').onchange = (e) => { draft.fav = e.target.checked; };
+  if (ed) $('#addmore').onclick = () => {
+    editCtx = { ...draft, name: $('#dn').value.trim() || draft.name, type: $('#dt').value };
+    draft = null; regType = editCtx.type; searchQuery = ''; plate = [];
+    if (regMode === 'foto' && !S.settings.apiKey) regMode = 'buscar';
+    render();
+  };
   $('#cancel').onclick = () => { draft = null; ed ? go('hoje') : render(); };
   $('#save').onclick = () => {
     const tt = draftTotals();
