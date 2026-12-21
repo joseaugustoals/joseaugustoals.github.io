@@ -1,5 +1,5 @@
 // FitCoach — personal trainer + nutricionista com IA (PWA, dados ficam só no seu iPhone)
-import { FOODS } from './foods.js';
+import { FOODS, COMBOS } from './foods.js';
 const STORE_KEY = 'fitcoach.v1';
 const SDK_URL = './vendor/anthropic-sdk-1.1.0.mjs';
 
@@ -564,17 +564,34 @@ function bindSearch() {
       .filter(([, , n]) => words.every((w) => n.includes(w)))
       .sort((a, b) => a[2].indexOf(words[0]) - b[2].indexOf(words[0]) || a[2].length - b[2].length)
       .slice(0, 12);
-    res.innerHTML = hits.length ? `<ul class="list" style="margin-top:6px">${hits.map(([f, i]) => {
+    const combos = COMBOS.map((c, i) => [c, i, norm(c[0] + ' ' + c[1].map((x) => x[0]).join(' '))])
+      .filter(([, , n]) => words.every((w) => n.includes(w)));
+    const comboHtml = combos.map(([c, i]) => {
+      const its = comboItems(c);
+      return `<li data-combo="${i}" style="cursor:pointer"><div class="grow"><div class="name">🥤 ${esc(c[0])}</div>
+        <div class="tiny">${its.map((x) => `${esc(x.name)} ${esc(x.portion.replace(/ \(.*\)$/, ''))}`).join(' + ')} ≈ ${fmt(its.reduce((a, x) => a + x.kcal, 0))} kcal</div></div>
+        <span class="pill blue">+</span></li>`;
+    }).join('');
+    res.innerHTML = hits.length || combos.length ? `<ul class="list" style="margin-top:6px">${comboHtml}${hits.map(([f, i]) => {
       const m = f[5][0];
       return `<li data-food="${i}" style="cursor:pointer"><div class="grow"><div class="name">${esc(f[0])}</div>
         <div class="tiny">${m ? `1 ${esc(m[0])} ≈ ${r0((f[1] * m[1]) / 100)} kcal · ` : ''}${f[1]} kcal/100 g</div></div>
         <span class="pill blue">+</span></li>`;
     }).join('')}</ul>` : `<p class="sub" style="margin-top:10px">Nada encontrado para “${esc(q.value)}”.</p>`;
     $$('[data-food]', res).forEach((li) => li.onclick = () => openFood(+li.dataset.food));
+    $$('[data-combo]', res).forEach((li) => li.onclick = () => {
+      const c = COMBOS[+li.dataset.combo];
+      plate.push(...comboItems(c));
+      q.value = ''; searchQuery = ''; bindSearch();
+      toast(`${c[0]} adicionado (${c[1].length} itens)`);
+    });
   };
   q.oninput = showResults;
   showResults();
   renderPlate();
+}
+function comboItems(c) {
+  return c[1].map(([name, qty, ix]) => { const f = FOODS.find((x) => x[0] === name); return f && foodItem(f, qty, ix); }).filter(Boolean);
 }
 function openFood(i) {
   const f = FOODS[i];

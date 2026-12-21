@@ -22,6 +22,8 @@ export const FOODS = [
   ['Macarrão cozido', 158, 5.8, 31, 0.9, [['pegador', 110]]],
   ['Lasanha à bolonhesa', 160, 9, 15, 7, [['pedaço', 250]]],
   ['Pizza de muçarela', 266, 11, 33, 10, [['fatia', 110]]],
+  ['Pizza de frango com catupiry', 259, 12, 28, 11, [['fatia', 110]]],
+  ['Pizza portuguesa', 251, 11, 27, 11, [['fatia', 110]]],
   ['Quinoa cozida', 120, 4.4, 21.3, 1.9, [['colher de sopa', 20]]],
   ['Pipoca com óleo', 448, 9.9, 70.3, 15.9, [['xícara', 8]]],
   ['Barra de cereal', 400, 5, 72, 10, [['unidade', 22]]],
@@ -86,9 +88,6 @@ export const FOODS = [
   ['Manteiga', 726, 0.4, 0.1, 82.4, [['colher de chá', 5]]],
   ['Margarina', 596, 0, 0, 67, [['colher de chá', 5]]],
   ['Whey protein', 400, 80, 8, 6, [['scoop', 30]]],
-  // Combos: 1 scoop whey (30 g) + 200 ml leite desnatado (+ 1 banana prata 70 g)
-  ['Combo whey + leite desnatado (1 scoop + 200 ml)', 82.6, 13.39, 5.39, 0.87, [['dose', 230]]],
-  ['Combo whey + leite desnatado + banana', 86.2, 10.57, 10.2, 0.69, [['dose', 300]]],
   // Frutas
   ['Banana prata', 98, 1.3, 26, 0.1, [['unidade', 70]]],
   ['Banana nanica', 92, 1.4, 23.8, 0.1, [['unidade', 90]]],
@@ -163,4 +162,10 @@ export const FOODS = [
   ['Gelatina', 60, 1.5, 14, 0, [['taça', 100], ['copinho', 120]]],
   ['Gelatina diet', 10, 1.5, 0.5, 0, [['taça', 100], ['copinho', 120]]],
   ['Mariola (doce de banana)', 280, 1.5, 70, 0.3, [['unidade', 25]]],
+];
+
+// Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
+export const COMBOS = [
+  ['Combo whey + leite desnatado', [['Whey protein', 1, 0], ['Leite desnatado', 1, 0]]],
+  ['Combo whey + leite desnatado + banana', [['Whey protein', 1, 0], ['Leite desnatado', 1, 0], ['Banana prata', 1, 0]]],
 ];
