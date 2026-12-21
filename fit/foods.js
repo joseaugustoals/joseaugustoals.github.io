@@ -166,6 +166,5 @@ export const FOODS = [
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
 export const COMBOS = [
-  ['Combo whey + leite desnatado', [['Whey protein', 1, 0], ['Leite desnatado', 1, 0]]],
-  ['Combo whey + leite desnatado + banana', [['Whey protein', 1, 0], ['Leite desnatado', 1, 0], ['Banana prata', 1, 0]]],
+  ['Combo whey (whey + leite desnatado + banana)', [['Whey protein', 1, 0], ['Leite desnatado', 1, 0], ['Banana prata', 1, 0]]],
 ];
