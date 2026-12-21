@@ -306,6 +306,7 @@ function ring(pct, label, value, color = 'var(--accent)') {
     <div class="center"><b class="num">${value}</b><span>${label}</span></div></div>`;
 }
 let macroView = null;
+const openGroups = new Set(); // grupos de refeição abertos na tela Hoje (começam fechados)
 function macroDetail(meals, T) {
   const k = macroView;
   const NAMES = { p: 'Proteína', c: 'Carboidrato', f: 'Gordura' };
@@ -384,13 +385,20 @@ function renderHoje() {
       const list = meals.filter((m) => m.type === type);
       if (!list.length && type === 'Outros') return '';
       const sub = list.reduce((a, m) => a + m.kcal, 0);
+      const open = openGroups.has(type) && list.length;
+      const nItems = list.reduce((a, m) => a + (m.items?.length > 1 ? m.items.length : 1), 0);
+      const gp = list.reduce((a, m) => ({ p: a.p + num(m.p), c: a.c + num(m.c), f: a.f + num(m.f) }), { p: 0, c: 0, f: 0 });
       return `<div class="card meal-group">
         <div class="row between">
-          <div class="row" style="gap:8px"><span style="font-size:20px">${MEAL_ICONS[type]}</span><h3>${type}</h3></div>
-          <div class="row" style="gap:6px">${list.length ? `<span class="num tiny" style="font-weight:600;color:var(--ink-2)">${fmt(sub)} kcal</span>` : ''}
+          <div class="row" ${list.length ? `data-toggle-group="${type}" role="button" tabindex="0" aria-expanded="${!!open}"` : ''} style="gap:8px;flex:1;min-width:0;${list.length ? 'cursor:pointer' : ''}">
+            <span style="font-size:20px">${MEAL_ICONS[type]}</span>
+            <div style="min-width:0"><h3 style="margin:0">${type}${list.length ? ` <span style="font-size:12px;color:var(--ink-2)">${open ? '▲' : '▼'}</span>` : ''}</h3>
+              ${list.length ? `<div class="tiny num">${nItems} ${nItems === 1 ? 'item' : 'itens'} · P ${r0(gp.p)} · C ${r0(gp.c)} · G ${r0(gp.f)}</div>` : ''}</div>
+          </div>
+          <div class="row" style="gap:6px">${list.length ? `<span class="num tiny" ${`data-toggle-group="${type}"`} style="font-weight:600;color:var(--ink-2);cursor:pointer">${fmt(sub)} kcal</span>` : ''}
             <button class="btn-2 addbtn" data-add-type="${type}" aria-label="Adicionar em ${type}">+</button></div>
         </div>
-        ${list.length ? `<ul class="list" style="margin-top:4px">${list.map((m) => m.items?.length > 1
+        ${open ? `<ul class="list" style="margin-top:4px">${list.map((m) => m.items?.length > 1
           ? m.items.map((it, ix) => { const nm = itemLabel(it); return `
           <li>
             ${ix === 0 && m.thumb ? `<img class="thumb" src="${m.thumb}" alt="">` : ''}
@@ -430,6 +438,9 @@ function renderHoje() {
     <button class="btn-ghost" data-go="doce" style="margin:18px auto 0;display:flex">🍫 Vontade de doce? Veja se cabe no dia ›</button>
   `;
   bindCommon();
+  $$('[data-toggle-group]').forEach((b) => b.onclick = () => {
+    const g = b.dataset.toggleGroup; openGroups.has(g) ? openGroups.delete(g) : openGroups.add(g); render();
+  });
   $$('[data-macro]').forEach((b) => b.onclick = () => { macroView = macroView === b.dataset.macro ? null : b.dataset.macro; render(); });
   $$('[data-macro-close]').forEach((b) => b.onclick = () => { macroView = null; render(); });
   $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; editCtx = null; tab = 'registrar'; render(); });
