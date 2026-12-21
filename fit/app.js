@@ -703,15 +703,14 @@ function renderDraft() {
   app.innerHTML = `
     ${ed ? header('Refeição', `Lançada às ${esc(draft.editTime || '')} · altere e toque em Salvar`) : header('Confira', 'Ajuste as quantidades se precisar')}
     <div class="card">
-      <div class="row">
+      ${draft.thumb || conf ? `<div class="row" style="margin-bottom:6px">
         ${draft.thumb ? `<img class="thumb" src="${draft.thumb}" alt="" style="width:64px;height:64px">` : ''}
-        <div class="grow" style="flex:1">
-          <input id="dn" value="${esc(draft.name)}" aria-label="Nome da refeição">
-          ${conf ? `<div style="margin-top:6px"><span class="pill ${conf[0]}">${conf[1]}</span></div>` : ''}
-        </div>
-      </div>
-      <label for="dt">Refeição</label>
+        ${conf ? `<span class="pill ${conf[0]}">${conf[1]}</span>` : ''}
+      </div>` : ''}
+      <label for="dt" style="margin-top:0">Refeição</label>
       <select id="dt">${Object.keys(MEAL_ICONS).map((k) => `<option ${k === draft.type ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <label for="dn">Nome <span class="tiny">(opcional)</span></label>
+      <input id="dn" value="${MEAL_TYPES.includes(draft.name) || draft.name === 'Refeição' ? '' : esc(draft.name)}" placeholder="ex.: Combo whey, Marmita do almoço">
       <table class="items">
         <thead><tr><th>Item</th><th class="r">kcal</th><th class="r">P/C/G</th><th></th></tr></thead>
         <tbody>${draft.items.map((i, ix) => `
@@ -736,15 +735,17 @@ function renderDraft() {
         <button id="save">Salvar</button>
       </div>
     </div>`;
+  const dname = () => $('#dn').value.trim() || $('#dt').value;
   $$('[data-k]').forEach((inp) => inp.onchange = () => {
     const i = draft.items[+inp.dataset.k]; const old = num(i.kcal) || 1; const nw = num(inp.value);
     const f = nw / old; // escala macros proporcionalmente
-    i.kcal = nw; i.protein_g *= f; i.carbs_g *= f; i.fat_g *= f; draft.name = $('#dn').value; draft.type = $('#dt').value; render();
+    i.kcal = nw; i.protein_g *= f; i.carbs_g *= f; i.fat_g *= f; draft.name = dname(); draft.type = $('#dt').value; render();
   });
-  $$('[data-rm]').forEach((b) => b.onclick = () => { draft.items.splice(+b.dataset.rm, 1); draft.name = $('#dn').value; draft.type = $('#dt').value; render(); });
+  $$('[data-rm]').forEach((b) => b.onclick = () => { draft.items.splice(+b.dataset.rm, 1); draft.name = dname(); draft.type = $('#dt').value; render(); });
   $('#dfav').onchange = (e) => { draft.fav = e.target.checked; };
+  $('#dt').onchange = () => { draft.type = $('#dt').value; };
   if (ed) $('#addmore').onclick = () => {
-    editCtx = { ...draft, name: $('#dn').value.trim() || draft.name, type: $('#dt').value };
+    editCtx = { ...draft, name: dname(), type: $('#dt').value };
     draft = null; regType = editCtx.type; searchQuery = ''; plate = [];
     if (regMode === 'foto' && !S.settings.apiKey) regMode = 'buscar';
     render();
@@ -752,7 +753,7 @@ function renderDraft() {
   $('#cancel').onclick = () => { draft = null; ed ? go('hoje') : render(); };
   $('#save').onclick = () => {
     const tt = draftTotals();
-    const m = { type: $('#dt').value, name: $('#dn').value.trim() || 'Refeição', kcal: tt.kcal, p: tt.p, c: tt.c, f: tt.f, thumb: draft.thumb, items: draft.items };
+    const m = { type: $('#dt').value, name: dname(), kcal: tt.kcal, p: tt.p, c: tt.c, f: tt.f, thumb: draft.thumb, items: draft.items };
     let edited = false;
     if (ed) {
       const D = day(draft.editDate); const ix = D.meals.findIndex((x) => x.id === draft.editId);
