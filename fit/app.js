@@ -1,5 +1,6 @@
 // FitCoach — personal trainer + nutricionista com IA (PWA, dados ficam só no seu iPhone)
 import { FOODS, COMBOS } from './foods.js';
+import { RECIPES, RECIPE_CATS } from './recipes.js';
 const STORE_KEY = 'fitcoach.v1';
 const SDK_URL = './vendor/anthropic-sdk-1.1.0.mjs';
 
@@ -277,7 +278,7 @@ function render() {
   else delete document.documentElement.dataset.theme;
   $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('#tabs').classList.toggle('hidden', !S.profile);
-  ({ hoje: renderHoje, registrar: renderRegistrar, atividade: renderAtividade, doce: renderDoce, progresso: renderProgresso, ajustes: renderAjustes })[tab]();
+  ({ hoje: renderHoje, registrar: renderRegistrar, atividade: renderAtividade, doce: renderDoce, receitas: renderReceitas, progresso: renderProgresso, ajustes: renderAjustes })[tab]();
   window.scrollTo(0, 0);
 }
 function go(t) { tab = t; render(); }
@@ -999,6 +1000,94 @@ function renderAtividade() {
   const ht = $('#htxt');
   ht.oninput = () => { if (/(active|steps|passos|weight|peso)\s*[=:]\s*\d/i.test(ht.value)) doImport(ht.value); };
   $('#hgo').onclick = () => doImport(ht.value);
+}
+
+/* ----- RECEITAS ----- */
+let recipeView = null;          // id da receita aberta
+let recipeQuery = '';
+const openRecipeCats = new Set(); // blocos abertos (começam fechados)
+function recipeMacros(r) { const s = r.perServing || {}; return `P ${r0(s.p || 0)} · C ${r0(s.c || 0)} · G ${r0(s.f || 0)}`; }
+function renderReceitas() {
+  if (recipeView) { const r = RECIPES.find((x) => x.id === recipeView); if (r) return renderReceita(r); recipeView = null; }
+  const words = norm(recipeQuery.trim()).split(/\s+/).filter(Boolean);
+  const match = (r) => words.every((w) => norm(`${r.name} ${(r.ingredients || []).join(' ')}`).includes(w));
+  const row = (r) => `<li data-recipe="${esc(r.id)}" style="cursor:pointer">
+      <div class="thumb">${r.emoji || '🍴'}</div>
+      <div class="grow"><div class="name" style="white-space:normal">${esc(r.name)} <span style="color:var(--ink-2)">›</span></div>
+        <div class="tiny num">${esc(r.serving || '1 porção')} · ${recipeMacros(r)}</div></div>
+      <b class="num">${fmt(r.perServing?.kcal || 0)}</b></li>`;
+  app.innerHTML = `
+    ${header('Receitas', RECIPES.length ? `${RECIPES.length} ${RECIPES.length === 1 ? 'receita' : 'receitas'} · calorias por porção` : 'Suas receitas saudáveis')}
+    ${RECIPES.length ? `<input id="rq" type="search" placeholder="Buscar receita ou ingrediente" value="${esc(recipeQuery)}" autocomplete="off" style="margin-top:12px">` : ''}
+    ${words.length ? `<div class="card"><ul class="list">${RECIPES.filter(match).map(row).join('') || `<p class="sub">Nada encontrado para “${esc(recipeQuery)}”.</p>`}</ul></div>`
+      : RECIPE_CATS.map(([cat, ico, label]) => {
+        const list = RECIPES.filter((r) => r.cat === cat);
+        const open = openRecipeCats.has(cat);
+        return `<div class="card meal-group">
+          <div class="row between" data-rcat="${cat}" role="button" tabindex="0" aria-expanded="${open}" style="cursor:pointer">
+            <div class="row" style="gap:8px"><span style="font-size:20px">${ico}</span>
+              <div><h3 style="margin:0">${label} <span style="font-size:12px;color:var(--ink-2)">${open ? '▲' : '▼'}</span></h3>
+              <div class="tiny">${list.length ? `${list.length} ${list.length === 1 ? 'receita' : 'receitas'}` : 'Nenhuma ainda'}</div></div></div>
+          </div>
+          ${open ? `${cat === 'doces' ? `<button class="btn-ghost" data-go="doce" style="margin-top:8px">🍫 Vontade de doce? Veja se cabe no dia ›</button>` : ''}
+            ${list.length ? `<ul class="list" style="margin-top:4px">${list.map(row).join('')}</ul>` : `<p class="sub" style="margin-top:8px">Mande a foto de uma receita na conversa com o Claude e ela aparece aqui.</p>`}` : ''}
+        </div>`;
+      }).join('')}
+    ${RECIPES.length ? '' : `<p class="tiny" style="margin:16px 4px">Viu uma receita na internet? Mande a foto na conversa com o Claude: ele calcula as calorias por porção e coloca no bloco certo.</p>`}
+  `;
+  bindCommon();
+  const rq = $('#rq');
+  if (rq) { rq.oninput = () => { const pos = rq.selectionStart; recipeQuery = rq.value; renderReceitas(); const n = $('#rq'); n.focus(); n.setSelectionRange(pos, pos); }; }
+  $$('[data-rcat]').forEach((b) => b.onclick = () => { const c = b.dataset.rcat; openRecipeCats.has(c) ? openRecipeCats.delete(c) : openRecipeCats.add(c); render(); });
+  $$('[data-recipe]').forEach((b) => b.onclick = () => { recipeView = b.dataset.recipe; render(); });
+}
+function renderReceita(r) {
+  const s = r.perServing || { kcal: 0, p: 0, c: 0, f: 0 };
+  const T = dayTotals(today());
+  app.innerHTML = `
+    <button class="btn-ghost" id="rback" style="margin-top:12px">‹ Receitas</button>
+    ${header(`${r.emoji || '🍴'} ${esc(r.name)}`, `${esc(r.serving || '1 porção')}${r.servings ? ` · rende ${r.servings} ${r.servings === 1 ? 'porção' : 'porções'}` : ''}${r.time ? ` · ${esc(r.time)}` : ''}`)}
+    <div class="card">
+      <div class="grid3 num" style="grid-template-columns:repeat(4,1fr)">
+        <div><div class="tiny">kcal</div><b>${fmt(s.kcal)}</b></div>
+        <div><div class="tiny">Proteína</div><b>${r0(s.p)} g</b></div>
+        <div><div class="tiny">Carbo</div><b>${r0(s.c)} g</b></div>
+        <div><div class="tiny">Gordura</div><b>${r0(s.f)} g</b></div>
+      </div>
+      <p class="tiny" style="margin-top:6px">Por porção. Hoje restam ${fmt(Math.max(0, T.remaining))} kcal.</p>
+    </div>
+    <div class="card">
+      <h3>Ingredientes</h3>
+      <ul style="margin:8px 0 0 18px;line-height:1.6">${(r.ingredients || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+    </div>
+    <div class="card">
+      <h3>Modo de preparo</h3>
+      <ol class="steps" style="margin-top:8px">${(r.steps || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ol>
+      ${r.tip ? `<div class="callout">💡 ${esc(r.tip)}</div>` : ''}
+      ${r.source ? `<p class="tiny" style="margin-top:8px">Fonte: ${esc(r.source)}</p>` : ''}
+    </div>
+    <div class="card">
+      <h3>Comi esta receita</h3>
+      <div class="grid2">
+        <div><label for="rqty">Quantidade</label><select id="rqty">
+          ${[0.5, 1, 1.5, 2, 3].map((q) => `<option value="${q}" ${q === 1 ? 'selected' : ''}>${String(q).replace('.', ',')} ${q > 1 ? 'porções' : 'porção'}</option>`).join('')}</select></div>
+        <div><label for="rtype">Refeição</label><select id="rtype">
+          ${MEAL_TYPES.map((t) => `<option ${t === mealTypeByHour() ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <button class="full" id="rlog" style="margin-top:12px">Registrar ${fmt(s.kcal)} kcal</button>
+    </div>`;
+  bindCommon();
+  const q = () => num($('#rqty').value) || 1;
+  $('#rqty').onchange = () => { $('#rlog').textContent = `Registrar ${fmt(s.kcal * q())} kcal`; };
+  $('#rback').onclick = () => { recipeView = null; render(); };
+  $('#rlog').onclick = () => {
+    const k = q(); const qt = String(k).replace('.', ',');
+    const items = r.items?.length
+      ? r.items.map((i) => ({ ...i, portion: k === 1 ? i.portion : `${i.portion} × ${qt}`, kcal: num(i.kcal) * k, protein_g: num(i.protein_g) * k, carbs_g: num(i.carbs_g) * k, fat_g: num(i.fat_g) * k }))
+      : [{ name: r.name, portion: `${qt} ${k > 1 ? 'porções' : 'porção'}`, kcal: s.kcal * k, protein_g: s.p * k, carbs_g: s.c * k, fat_g: s.f * k }];
+    logMeal({ type: $('#rtype').value, name: `${r.name} · ${qt} ${k > 1 ? 'porções' : 'porção'}`, kcal: s.kcal * k, p: s.p * k, c: s.c * k, f: s.f * k, items }, today());
+    save(); toast(`Registrado ✅ ${fmt(s.kcal * k)} kcal em ${$('#rtype').value}`);
+  };
 }
 
 /* ----- DOCE ----- */
