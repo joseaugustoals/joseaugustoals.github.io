@@ -373,6 +373,7 @@ function renderHoje() {
           <dt>Consumido</dt><dd>−${fmt(T.eaten.kcal)}</dd>
         </dl>
       </div>
+      <p class="tiny" style="margin-top:10px">Gasto ativo${T.D.health ? ' (Saúde)' : ' estimado'}: <b class="num">${fmt(T.activity)} kcal</b>. A meta base já conta com <b class="num">${fmt(T.P.baseline)}</b>; ${T.extra >= 0 ? `o que passar disso vira bônus (${r0(S.profile.eatback * 100)}%)` : `abaixo disso a meta diminui`}.</p>
       <div class="grid3" style="margin-top:14px">
         ${macroBar('Proteína', T.eaten.p, T.macroTarget.p, 'var(--blue)', 'p')}
         ${macroBar('Carbo', T.eaten.c, T.macroTarget.c, 'var(--warn)', 'c')}
