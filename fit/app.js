@@ -436,7 +436,6 @@ function renderHoje() {
       Sugiro ${sug.change > 0 ? 'aumentar' : 'reduzir'} a meta em ${Math.abs(sug.change)} kcal/dia.
       <div style="margin-top:8px"><button class="btn-ghost" data-go="progresso">Ver no Progresso ›</button></div></div>` : ''}
 
-    <button class="btn-ghost" data-go="doce" style="margin:18px auto 0;display:flex">🍫 Vontade de doce? Veja se cabe no dia ›</button>
   `;
   bindCommon();
   $$('[data-toggle-group]').forEach((b) => b.onclick = () => {
@@ -1029,7 +1028,7 @@ function renderReceitas() {
               <div><h3 style="margin:0">${label} <span style="font-size:12px;color:var(--ink-2)">${open ? '▲' : '▼'}</span></h3>
               <div class="tiny">${list.length ? `${list.length} ${list.length === 1 ? 'receita' : 'receitas'}` : 'Nenhuma ainda'}</div></div></div>
           </div>
-          ${open ? `${cat === 'doces' ? `<button class="btn-ghost" data-go="doce" style="margin-top:8px">🍫 Vontade de doce? Veja se cabe no dia ›</button>` : ''}
+          ${open ? `
             ${list.length ? `<ul class="list" style="margin-top:4px">${list.map(row).join('')}</ul>` : `<p class="sub" style="margin-top:8px">Mande a foto de uma receita na conversa com o Claude e ela aparece aqui.</p>`}` : ''}
         </div>`;
       }).join('')}
