@@ -866,9 +866,12 @@ function applyHealth(h, fallbackDate = today()) {
   save();
   return true;
 }
-function addWeight(date, kg) {
+function addWeight(date, kg, fat) {
+  const old = S.weights.find((w) => w.date === date);
   S.weights = S.weights.filter((w) => w.date !== date);
-  S.weights.push({ date, kg: r1(kg) });
+  const e = { date, kg: Math.round(kg * 100) / 100 };
+  const f = fat ?? old?.fat; if (f) e.fat = f;
+  S.weights.push(e);
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
 }
 /* Sincronização automática via ntfy.sh: o Atalho faz POST do texto FIT;… num tópico secreto, o app busca ao abrir. */
@@ -1212,6 +1215,25 @@ function weekChart() {
   </svg>`;
 }
 let weightHistoryOpen = false;
+function weightImportBox() {
+  return `<details style="margin-top:10px"><summary class="tiny">Importar várias pesagens de uma vez</summary>
+    <p class="tiny" style="margin-top:6px">Uma por linha: <b>data peso gordura%</b> (gordura é opcional). Ex.: <span class="num">19/12/2026 87,60 27,5</span></p>
+    <textarea id="wimp" rows="5" placeholder="19/12/2026 87,60 27,5" style="margin-top:6px"></textarea>
+    <button class="full" id="wimpgo" style="margin-top:8px">Importar pesagens</button></details>`;
+}
+function parseWeightLines(text) {
+  const out = [];
+  for (const line of String(text).split(/\n+/)) {
+    const m = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\D+?(\d{2,3}(?:[.,]\d+)?)(?:\D+(\d{1,2}(?:[.,]\d+)?))?/);
+    if (!m) continue;
+    const y = m[3].length === 2 ? '20' + m[3] : m[3];
+    const date = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    const kg = num(m[4]); const fat = m[5] ? num(m[5]) : null;
+    if (isNaN(new Date(date)) || date > today() || kg < 25 || kg > 400) continue;
+    out.push({ date, kg, fat: fat > 2 && fat < 70 ? fat : null });
+  }
+  return out;
+}
 function weightHistory() {
   const ws = [...S.weights].sort((a, b) => b.date.localeCompare(a.date));
   if (!ws.length) return '';
@@ -1224,12 +1246,13 @@ function weightHistory() {
       const cls = !dlt ? 'blue' : (dlt < 0) === wantsLoss ? '' : 'warn';
       return `<li>
         <div class="grow"><div class="name num">${kgTxt(w.kg)} kg</div>
-          <div class="tiny">${new Date(w.date + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</div></div>
+          <div class="tiny">${new Date(w.date + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}${w.fat ? ` · gordura ${kgTxt(w.fat)}%` : ''}</div></div>
         ${dlt != null ? `<span class="pill ${cls} num">${dlt > 0 ? '+' : ''}${kgTxt(dlt)}</span>` : ''}
         <button class="btn-ghost" data-wedit="${w.date}">Editar</button>
         <button class="x" data-wdel="${w.date}" aria-label="Apagar pesagem">×</button>
       </li>`;
     }).join('')}</ul>
+    ${weightImportBox()}
   </details>`;
 }
 function renderProgresso() {
@@ -1292,6 +1315,12 @@ function renderProgresso() {
     addWeight(d, kg); save(); toast(existed ? 'Pesagem atualizada' : 'Peso salvo'); render();
   };
   const wh = $('#whist'); if (wh) wh.ontoggle = () => { weightHistoryOpen = wh.open; };
+  const wi = $('#wimpgo'); if (wi) wi.onclick = () => {
+    const rows = parseWeightLines($('#wimp').value);
+    if (!rows.length) return toast('Não achei pesagens. Use: 19/12/2026 87,60 27,5');
+    rows.forEach((r) => addWeight(r.date, r.kg, r.fat)); save();
+    weightHistoryOpen = true; toast(`${rows.length} pesagens importadas ✅`); render();
+  };
   $$('[data-wedit]').forEach((b) => b.onclick = () => {
     const d = b.dataset.wedit; const cur = S.weights.find((w) => w.date === d);
     const v = prompt(`Corrigir peso de ${new Date(d + 'T12:00').toLocaleDateString('pt-BR')} (kg):`, String(cur.kg).replace('.', ','));
