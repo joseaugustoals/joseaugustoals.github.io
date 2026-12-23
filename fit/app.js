@@ -528,6 +528,25 @@ function addFavorite(m) {
   S.favorites.push({ id: uid(), name: m.name, type: m.type, kcal: r0(m.kcal), p: r1(m.p), c: r1(m.c), f: r1(m.f), items: m.items || [] });
   return true;
 }
+// Texto colado do Claude: "#Tipo de refeição" e, abaixo, "nome | porção | kcal | P | C | G" por linha.
+function parseMealPaste(text) {
+  const meals = []; let cur = null;
+  for (const raw of String(text).split(/\n+/)) {
+    const line = raw.trim(); if (!line) continue;
+    if (line.startsWith('#')) {
+      const t = line.slice(1).trim();
+      const type = MEAL_TYPES.find((x) => norm(x) === norm(t)) || t;
+      cur = { type, name: type, items: [] }; meals.push(cur); continue;
+    }
+    const parts = line.split('|').map((x) => x.trim());
+    if (parts.length < 6 || !cur) continue;
+    const [name, portion, k, pp, cc, ff] = parts;
+    cur.items.push({ name, portion, kcal: num(k), protein_g: num(pp), carbs_g: num(cc), fat_g: num(ff) });
+  }
+  return meals.filter((m) => m.items.length).map((m) => ({ ...m,
+    kcal: m.items.reduce((a, i) => a + i.kcal, 0), p: m.items.reduce((a, i) => a + i.protein_g, 0),
+    c: m.items.reduce((a, i) => a + i.carbs_g, 0), f: m.items.reduce((a, i) => a + i.fat_g, 0) }));
+}
 function logMeal(m, date = viewDate) {
   day(date).meals.push({ id: uid(), type: m.type, name: m.name, time: new Date().toTimeString().slice(0, 5),
     kcal: r0(m.kcal), p: r1(m.p), c: r1(m.c), f: r1(m.f), thumb: m.thumb || null, items: m.items || [] });
@@ -589,8 +608,19 @@ function renderRegistrar() {
         ${!S.settings.apiKey && regMode !== 'manual' ? `<p class="tiny" style="margin-top:8px">Para usar a IA, adicione sua chave da API em <a href="#" data-go="ajustes">Ajustes</a>. Sem chave, use Buscar, Favoritos ou Manual.</p>` : ''}
       </div>
     </div>
+    ${editCtx ? '' : `<details class="card" style="margin-top:12px"><summary>📋 Colar lançamento do Claude</summary>
+      <p class="tiny" style="margin-top:6px">Cole aqui o texto que o Claude mandou na conversa. Entra no dia que está aberto em Hoje (<b>${prettyDate(viewDate)}</b>).</p>
+      <textarea id="mimp" rows="6" placeholder="#Almoço&#10;Arroz branco | 4 colheres | 200 | 4 | 44 | 0,4" style="margin-top:6px"></textarea>
+      <button class="full" id="mimpgo" style="margin-top:8px">Lançar refeições</button></details>`}
   `;
   bindCommon();
+  if ($('#mimpgo')) $('#mimpgo').onclick = () => {
+    const meals = parseMealPaste($('#mimp').value);
+    if (!meals.length) return toast('Não entendi o texto. Cole exatamente o que o Claude mandou.');
+    meals.forEach((m) => logMeal(m, viewDate)); save();
+    toast(`${meals.length} ${meals.length === 1 ? 'refeição lançada' : 'refeições lançadas'} ✅ ${fmt(meals.reduce((a, m) => a + m.kcal, 0))} kcal`);
+    tab = 'hoje'; render();
+  };
   $$('#seg button').forEach((b) => b.onclick = () => { regMode = b.dataset.m; render(); });
   $$('#mtype .chip').forEach((b) => b.onclick = () => {
     regType = b.dataset.mt;
