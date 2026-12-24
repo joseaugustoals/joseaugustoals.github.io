@@ -13,6 +13,7 @@ const defaultState = () => ({
   weights: [],   // [{date, kg}]
   coachLog: [],  // [{date, headline, adjust}]
   favorites: [], // [{id, name, type, kcal, p, c, f, items}]
+  customFoods: [], // [{id, name, portion, grams, kcal, p, c, f}] valores da porção (rótulo)
 });
 let S = load();
 let tab = S.profile ? 'hoje' : 'ajustes';
@@ -572,7 +573,7 @@ function renderRegistrar() {
         <input id="fq" type="search" placeholder="Buscar alimento (ex.: ovo, arroz, banana)" value="${esc(searchQuery)}" autocomplete="off">
         <div id="fres"></div>
         <div id="plate"></div>
-        <p class="tiny" style="margin-top:10px">Valores aproximados da Tabela TACO (Unicamp) e USDA. Não achou? Use Foto, Texto ou Manual.</p>
+        <p class="tiny" style="margin-top:10px">Valores aproximados da Tabela TACO (Unicamp) e USDA. Não achou? Cadastre em <b>Meus alimentos</b>, logo abaixo.</p>
       </div>
 
       <div class="${regMode === 'favoritos' ? '' : 'hidden'}" style="margin-top:14px" id="favs"></div>
@@ -608,6 +609,7 @@ function renderRegistrar() {
         ${!S.settings.apiKey && regMode !== 'manual' ? `<p class="tiny" style="margin-top:8px">Para usar a IA, adicione sua chave da API em <a href="#" data-go="ajustes">Ajustes</a>. Sem chave, use Buscar, Favoritos ou Manual.</p>` : ''}
       </div>
     </div>
+    ${regMode === 'buscar' ? myFoodsBox() : ''}
     ${editCtx ? '' : `<details class="card" style="margin-top:12px"><summary>📋 Colar lançamento do Claude</summary>
       <p class="tiny" style="margin-top:6px">Cole aqui o texto que o Claude mandou na conversa. Entra no dia que está aberto em Hoje (<b>${prettyDate(viewDate)}</b>).</p>
       <textarea id="mimp" rows="6" placeholder="#Almoço&#10;Arroz branco | 4 colheres | 200 | 4 | 44 | 0,4" style="margin-top:6px"></textarea>
@@ -627,7 +629,7 @@ function renderRegistrar() {
     $$('#mtype .chip').forEach((c) => { const on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
   });
   if (editCtx) $('#ectxback').onclick = () => { draft = editCtx; editCtx = null; render(); };
-  if (regMode === 'buscar') bindSearch();
+  if (regMode === 'buscar') { bindSearch(); bindMyFoods(); }
   if (regMode === 'favoritos') renderFavs();
   $('#ph').onchange = async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
@@ -666,7 +668,7 @@ function bindSearch() {
     const res = $('#fres');
     const words = norm(q.value.trim()).split(/\s+/).filter(Boolean);
     if (!words.length) { res.innerHTML = ''; return; }
-    const hits = FOODS.map((f, i) => [f, i, norm(f[0])])
+    const hits = allFoods().map((f, i) => [f, i, norm(f[0])])
       .filter(([, , n]) => words.every((w) => n.includes(w)))
       .sort((a, b) => a[2].indexOf(words[0]) - b[2].indexOf(words[0]) || a[2].length - b[2].length)
       .slice(0, 12);
@@ -680,7 +682,7 @@ function bindSearch() {
     }).join('');
     res.innerHTML = hits.length || combos.length ? `<ul class="list" style="margin-top:6px">${comboHtml}${hits.map(([f, i]) => {
       const m = f[5][0];
-      return `<li data-food="${i}" style="cursor:pointer"><div class="grow"><div class="name">${esc(f[0])}</div>
+      return `<li data-food="${i}" style="cursor:pointer"><div class="grow"><div class="name">${f.mine ? '🏷️ ' : ''}${esc(f[0])}</div>
         <div class="tiny">${m ? `1 ${esc(m[0])} ≈ ${r0((f[1] * m[1]) / 100)} kcal · ` : ''}${f[1]} kcal/100 g</div></div>
         <span class="pill blue">+</span></li>`;
     }).join('')}</ul>` : `<p class="sub" style="margin-top:10px">Nada encontrado para “${esc(q.value)}”.</p>`;
@@ -696,11 +698,67 @@ function bindSearch() {
   showResults();
   renderPlate();
 }
+// Alimentos cadastrados por você (valores do rótulo, por porção) viram o mesmo formato da TACO: por 100 g.
+function customAsFood(c) {
+  const g = num(c.grams) || 100, k = 100 / g;
+  const f = [c.name, r1(c.kcal * k), r1(c.p * k), r1(c.c * k), r1(c.f * k), [[String(c.portion || '').replace(/^(1|uma?)\s+/i, '') || 'porção', g]]];
+  f.mine = true; return f;
+}
+function allFoods() { return [...(S.customFoods || []).map(customAsFood), ...FOODS]; }
+let myFoodEdit = null; // id do alimento em edição
+function myFoodsBox() {
+  const list = [...(S.customFoods || [])].sort((a, b) => a.name.localeCompare(b.name));
+  const e = myFoodEdit ? S.customFoods.find((x) => x.id === myFoodEdit) : null;
+  const v = (k) => (e && e[k] != null ? esc(String(e[k]).replace('.', ',')) : '');
+  return `<details class="card" id="myfoods" style="margin-top:12px"${myFoodEdit || myFoodsOpen ? ' open' : ''}>
+    <summary>🏷️ Meus alimentos (${list.length})</summary>
+    <p class="tiny" style="margin-top:6px">Cadastre o que você come sempre, copiando o rótulo. Depois é só buscar pelo nome.</p>
+    <label for="cfn">Nome</label><input id="cfn" placeholder="ex.: Iogurte Grego Vigor zero" value="${v('name')}">
+    <div class="grid2">
+      <div><label for="cfp">Porção (nome)</label><input id="cfp" placeholder="ex.: pote, fatia, scoop" value="${v('portion')}"></div>
+      <div><label for="cfg">Porção (g ou ml)</label><input id="cfg" inputmode="decimal" placeholder="ex.: 100" value="${v('grams')}"></div>
+      <div><label for="cfk">kcal da porção</label><input id="cfk" inputmode="decimal" value="${v('kcal')}"></div>
+      <div><label for="cfpr">Proteína (g)</label><input id="cfpr" inputmode="decimal" value="${v('p')}"></div>
+      <div><label for="cfc">Carbo (g)</label><input id="cfc" inputmode="decimal" value="${v('c')}"></div>
+      <div><label for="cff">Gordura (g)</label><input id="cff" inputmode="decimal" value="${v('f')}"></div>
+    </div>
+    <button class="full" id="cfsave" style="margin-top:10px">${e ? 'Salvar alterações' : 'Cadastrar alimento'}</button>
+    ${e ? `<button class="btn-ghost" id="cfcancel" style="margin-top:6px">Cancelar edição</button>` : ''}
+    ${list.length ? `<ul class="list" style="margin-top:10px">${list.map((c) => `<li>
+      <div class="grow" data-cfedit="${c.id}" style="cursor:pointer"><div class="name">${esc(c.name)} <span style="color:var(--ink-2)">›</span></div>
+        <div class="tiny num">${esc(c.portion || 'porção')} (${r0(c.grams)} g) · ${fmt(c.kcal)} kcal · P ${r0(c.p)} · C ${r0(c.c)} · G ${r0(c.f)}</div></div>
+      <button class="x" data-cfdel="${c.id}" aria-label="Apagar alimento">×</button></li>`).join('')}</ul>` : ''}
+  </details>`;
+}
+let myFoodsOpen = false;
+function bindMyFoods() {
+  const box = $('#myfoods'); if (!box) return;
+  box.ontoggle = () => { myFoodsOpen = box.open; };
+  $('#cfsave').onclick = () => {
+    const name = $('#cfn').value.trim(); const grams = num($('#cfg').value); const kcal = num($('#cfk').value);
+    if (!name) return toast('Dê um nome ao alimento.');
+    if (!(grams > 0)) return toast('Informe o tamanho da porção em g ou ml (está no rótulo).');
+    if (!(kcal >= 0) || $('#cfk').value.trim() === '') return toast('Informe as kcal da porção.');
+    const item = { id: myFoodEdit || uid(), name, portion: $('#cfp').value.trim() || 'porção', grams, kcal,
+      p: num($('#cfpr').value), c: num($('#cfc').value), f: num($('#cff').value) };
+    S.customFoods = (S.customFoods || []).filter((x) => x.id !== item.id).concat(item);
+    const wasEdit = !!myFoodEdit; myFoodEdit = null; myFoodsOpen = true; save();
+    toast(wasEdit ? 'Alimento atualizado ✅' : `${name} cadastrado ✅ Busque pelo nome para lançar.`); render();
+  };
+  if ($('#cfcancel')) $('#cfcancel').onclick = () => { myFoodEdit = null; render(); };
+  $$('[data-cfedit]').forEach((b) => b.onclick = () => { myFoodEdit = b.dataset.cfedit; render(); });
+  $$('[data-cfdel]').forEach((b) => b.onclick = () => {
+    const c = S.customFoods.find((x) => x.id === b.dataset.cfdel);
+    if (!c || !confirm(`Apagar "${c.name}" dos seus alimentos?`)) return;
+    S.customFoods = S.customFoods.filter((x) => x.id !== c.id); if (myFoodEdit === c.id) myFoodEdit = null;
+    myFoodsOpen = true; save(); toast('Alimento apagado'); render();
+  });
+}
 function comboItems(c) {
   return c[1].map(([name, qty, ix]) => { const f = FOODS.find((x) => x[0] === name); return f && foodItem(f, qty, ix); }).filter(Boolean);
 }
 function openFood(i) {
-  const f = FOODS[i];
+  const f = allFoods()[i];
   $('#fres').innerHTML = `<div class="card" style="margin-top:10px;background:var(--bg);box-shadow:none">
     <div class="row between"><h3>${esc(f[0])}</h3><button class="x" id="fclose" aria-label="Fechar">×</button></div>
     <div class="grid2">
