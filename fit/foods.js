@@ -60,6 +60,8 @@ export const FOODS = [
   ['Lombo de porco assado', 210, 35.7, 0, 6.4, [['fatia', 80], ['porção', 150]]],
   ['Carne de porco assada (pernil)', 262, 32.1, 0, 13.9, [['porção', 150], ['fatia', 80]]],
   ['Fraldinha de porco grelhada', 280, 25, 0, 20, [['porção', 150], ['fatia', 100]]],
+  ['Bisteca de porco grelhada', 280, 28.9, 0, 17.4, [['bisteca', 120], ['porção', 150]]],
+  ['Costela de porco assada', 402, 30.2, 0, 30.3, [['porção', 150], ['pedaço', 80]]],
   ['Torresmo', 547, 40, 0, 43, [['pedaço', 15], ['porção', 100]]],
   ['Churrasco (carnes mistas)', 285, 26, 0, 20, [['espeto', 80], ['prato', 250]]],
   ['Linguiça de porco frita', 280, 20.5, 0, 21.3, [['gomo', 60]]],
@@ -158,10 +160,17 @@ export const FOODS = [
   ['Biscoito recheado', 472, 6.4, 70.5, 19.6, [['unidade', 13]]],
   ['Paçoca', 487, 16, 52.4, 26.1, [['unidade', 22]]],
   ['Doce de leite', 306, 5.5, 59.5, 6, [['colher de sopa', 20]]],
-  ['Leite condensado', 313, 7.7, 57, 6.7, [['colher de sopa', 20]]],
+  ['Leite condensado', 313, 7.7, 57, 6.7, [['colher de sopa', 20], ['lata 395 g', 395]]],
   ['Gelatina', 60, 1.5, 14, 0, [['taça', 100], ['copinho', 120]]],
   ['Gelatina diet', 10, 1.5, 0.5, 0, [['taça', 100], ['copinho', 120]]],
   ['Mariola (doce de banana)', 280, 1.5, 70, 0.3, [['unidade', 25]]],
+  ['Cookie de pacotinho (gotas de chocolate)', 485, 6, 66, 21.5, [['unidade', 10], ['pacotinho', 35], ['pacote 100 g', 100]]],
+  ['Chup chup / sacolé de fruta', 70, 0.3, 17.5, 0, [['unidade', 80]]],
+  ['Picolé de tapioca', 170, 2.5, 27, 6, [['unidade', 70]]],
+  ['Pão de queijo grande', 363, 5.1, 34.2, 24.6, [['unidade', 60]]],
+  ['Pão de queijo pequeno (coquetel)', 363, 5.1, 34.2, 24.6, [['unidade', 20]]],
+  ['Limão', 32, 0.9, 11.1, 0.1, [['unidade', 70]]],
+  ['Suco de limão', 25, 0.4, 8, 0.1, [['colher de sopa', 15], ['limão espremido', 30]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
