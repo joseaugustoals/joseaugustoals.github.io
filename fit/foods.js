@@ -142,7 +142,7 @@ export const FOODS = [
   ['Sushi', 150, 5, 28, 2, [['unidade', 30]]],
   // Bebidas
   ['Café sem açúcar', 9, 0.7, 1.5, 0.1, [['xícara 50 ml', 50], ['caneca 200 ml', 200]]],
-  ['Suco de laranja natural', 37, 0.7, 8.5, 0.1, [['copo 200 ml', 200]]],
+  ['Suco de laranja natural', 37, 0.7, 8.5, 0.1, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
   ['Água de coco', 22, 0, 5.3, 0, [['copo 200 ml', 200]]],
   ['Caldo de cana', 65, 0.1, 18.2, 0, [['copo 300 ml', 300], ['copo 500 ml', 500]]],
   ['Refrigerante', 42, 0, 10.6, 0, [['lata 350 ml', 350], ['copo 200 ml', 200]]],
@@ -154,7 +154,7 @@ export const FOODS = [
   ['Mel', 309, 0, 84, 0, [['colher de sopa', 20]]],
   ['Chocolate ao leite', 540, 7.2, 59.6, 30.3, [['quadradinho', 5], ['barra 90 g', 90]]],
   ['Chocolate 70% cacau', 579, 7.8, 46, 43, [['quadradinho', 10]]],
-  ['Brigadeiro', 380, 4, 60, 14, [['unidade', 20]]],
+  ['Brigadeiro', 380, 4, 60, 14, [['unidade', 20], ['brigadeiro grande (gourmet)', 30], ['colher de sopa (de colher)', 25], ['potinho de colher', 100]]],
   ['Sorvete de creme', 207, 3.5, 23.6, 11, [['bola', 60]]],
   ['Bolo de chocolate', 410, 6.2, 54.7, 18.5, [['fatia', 60]]],
   ['Bolo de cenoura com cobertura', 370, 4.5, 52, 16, [['fatia', 70]]],
@@ -177,6 +177,18 @@ export const FOODS = [
   ['Pão de queijo pequeno (coquetel)', 363, 5.1, 34.2, 24.6, [['unidade', 20]]],
   ['Limão', 32, 0.9, 11.1, 0.1, [['unidade', 70]]],
   ['Suco de limão', 25, 0.4, 8, 0.1, [['colher de sopa', 15], ['limão espremido', 30]]],
+  ['Salpicão de frango', 190, 9, 8, 14, [['colher de servir', 60], ['porção (prato)', 150]]],
+  ['Frango assado com pele', 226, 28, 0, 12, [['coxa', 90], ['sobrecoxa', 110], ['pedaço médio', 100]]],
+  ['Frango assado sem pele', 190, 29, 0, 7.5, [['pedaço médio', 100], ['peito (meio)', 150]]],
+  ['Mousse de limão (tradicional)', 290, 4.5, 37, 14, [['taça', 100], ['colher de sopa', 25]]],
+  ['Mousse de maracujá (tradicional)', 280, 4, 38, 12.5, [['taça', 100], ['colher de sopa', 25]]],
+  ['Limonada com açúcar', 40, 0.1, 10.5, 0, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Limonada sem açúcar / com adoçante', 6, 0.1, 2, 0, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Suco de laranja de caixinha (integral)', 45, 0.7, 10.5, 0, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Suco de cupuaçu com açúcar', 50, 0.4, 12, 0.3, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Suco de cupuaçu sem açúcar', 15, 0.4, 3, 0.3, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Suco de graviola com açúcar', 55, 0.4, 13.5, 0.1, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Suco de graviola sem açúcar', 20, 0.3, 4.5, 0.1, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
