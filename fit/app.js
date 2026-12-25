@@ -33,8 +33,158 @@ function load() {
   return defaultState();
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(MTIME_KEY, String(Date.now())); }
   catch (e) { toast('Não consegui salvar (armazenamento cheio?). Exporte um backup.'); }
+  schedulePush();
+}
+
+/* ---------------- nuvem (Supabase) ----------------
+   Uma linha por usuário em public.fitcoach_state (protegida por RLS: cada um só lê a própria).
+   A chave publicável é pública por natureza; a chave da API do Claude nunca vai para a nuvem. */
+const SB_URL = 'https://orkuonowqbavlpygzloi.supabase.co';
+const SB_KEY = 'sb_publishable_GXLYYGRdNCzTYcFkkG_axw_m5IACUq-';
+const AUTH_KEY = 'fitcoach.auth', MTIME_KEY = 'fitcoach.mtime';
+let cloud = (() => { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; } })();
+let cloudBusy = false, pushTimer = null;
+function cloudStore() { cloud ? localStorage.setItem(AUTH_KEY, JSON.stringify(cloud)) : localStorage.removeItem(AUTH_KEY); }
+function authMsg(m) {
+  const t = String(m || '');
+  if (/invalid login/i.test(t)) return 'E-mail ou senha incorretos.';
+  if (/not confirmed/i.test(t)) return 'Confirme seu e-mail (veja a caixa de entrada) e tente de novo.';
+  if (/already registered|already exists/i.test(t)) return 'Esse e-mail já tem conta. Toque em Entrar.';
+  if (/password/i.test(t) && /6|short|least/i.test(t)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/signups? not allowed|disabled/i.test(t)) return 'Cadastro de novas contas está desligado.';
+  if (/failed to fetch|network|load failed/i.test(t)) return 'Sem internet agora. Tente de novo.';
+  return t || 'Algo deu errado.';
+}
+async function sbAuth(path, body) {
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.msg || j.error_description || j.message || j.error_code || `Erro ${r.status}`);
+  return j;
+}
+function setSession(j) {
+  cloud = { ...(cloud || {}), access_token: j.access_token, refresh_token: j.refresh_token,
+    expires_at: Date.now() + (j.expires_in || 3600) * 1000, email: j.user?.email || cloud?.email, user_id: j.user?.id || cloud?.user_id };
+  cloudStore();
+}
+async function sbToken() {
+  if (!cloud) throw new Error('sem login');
+  if (Date.now() > (cloud.expires_at || 0) - 60000) {
+    try { setSession(await sbAuth('token?grant_type=refresh_token', { refresh_token: cloud.refresh_token })); }
+    catch (e) { if (/invalid|not found|revoked|expired/i.test(e.message)) { cloud = null; cloudStore(); } throw e; }
+  }
+  return cloud.access_token;
+}
+async function sbRest(method, query, body, extra = {}) {
+  const t = await sbToken();
+  const r = await fetch(`${SB_URL}/rest/v1/fitcoach_state${query}`, { method,
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...extra },
+    body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || `Erro ${r.status}`); }
+  return r.status === 204 || r.status === 201 ? null : r.json();
+}
+async function cloudPush() {
+  if (!cloud || !S.profile) return; // nunca envia um app vazio
+  const now = new Date().toISOString();
+  await sbRest('POST', '?on_conflict=user_id', { user_id: cloud.user_id, data: { ...S, settings: { ...S.settings, apiKey: '' } }, updated_at: now },
+    { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  cloud.syncedAt = now; cloud.error = null; cloudStore();
+}
+function schedulePush() {
+  if (!cloud) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => cloudPush().catch((e) => { if (cloud) { cloud.error = authMsg(e.message); cloudStore(); } }), 2500);
+}
+// Junta nuvem e aparelho: fica a versão mais recente. Devolve 'pulled' se trouxe dados da nuvem.
+async function cloudPull() {
+  if (!cloud || cloudBusy) return null;
+  cloudBusy = true;
+  try {
+    const rows = await sbRest('GET', '?select=data,updated_at');
+    const row = rows && rows[0];
+    const remoteT = row ? new Date(row.updated_at).getTime() : 0;
+    const localT = +(localStorage.getItem(MTIME_KEY) || 0);
+    if (row && row.data?.profile && (!S.profile || remoteT > localT)) {
+      if (S.profile) localStorage.setItem('fitcoach.prevlocal', JSON.stringify(S)); // cópia de segurança do aparelho
+      const key = S.settings.apiKey;
+      S = Object.assign(defaultState(), row.data); S.settings.apiKey = key;
+      localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(MTIME_KEY, String(remoteT));
+      cloud.syncedAt = row.updated_at; cloud.error = null; cloudStore();
+      return 'pulled';
+    }
+    if (S.profile && (!row || localT > remoteT)) { await cloudPush(); return 'pushed'; }
+    cloud.syncedAt = row?.updated_at || cloud.syncedAt; cloud.error = null; cloudStore();
+    return 'same';
+  } finally { cloudBusy = false; }
+}
+async function syncOnOpen() {
+  if (cloud) {
+    try { if (await cloudPull() === 'pulled') { if (tab === 'ajustes' && S.profile) tab = 'hoje'; render(); } }
+    catch (e) { if (cloud) { cloud.error = authMsg(e.message); cloudStore(); } }
+  }
+  pullHealth();
+}
+function cloudCard() {
+  const when = cloud?.syncedAt ? new Date(cloud.syncedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+  return `<div class="card">
+    <h2>☁️ Backup na nuvem</h2>
+    ${cloud ? `<p class="tiny">Conectado como <b>${esc(cloud.email || '')}</b>. Tudo que você lança é salvo sozinho na nuvem.</p>
+      <p class="tiny" style="margin-top:4px">${cloud.error ? `⚠️ ${esc(cloud.error)}` : when ? `✅ Última sincronização: <b>${when}</b>` : 'Ainda não sincronizou.'}</p>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn-2" id="csync">🔄 Sincronizar agora</button>
+        <button class="btn-2" id="cout">Sair</button>
+      </div>`
+    : `<p class="tiny">Entre com seu e-mail para guardar tudo na nuvem. Se trocar de celular ou o iPhone apagar algo, é só entrar de novo que tudo volta.</p>
+      <label for="cem">E-mail</label><input id="cem" type="email" autocomplete="username" inputmode="email" placeholder="seu@email.com">
+      <label for="cpw">Senha (mín. 6 caracteres)</label><input id="cpw" type="password" autocomplete="current-password">
+      <div class="grid2" style="margin-top:10px">
+        <button id="cin">Entrar</button>
+        <button class="btn-2" id="cup">Criar conta</button>
+      </div>`}
+  </div>`;
+}
+function bindCloud() {
+  const afterLogin = async () => {
+    const wasFirst = !S.profile;
+    try {
+      const r = await cloudPull();
+      toast(r === 'pulled' ? 'Dados da nuvem restaurados ✅' : 'Conectado ✅ Seus dados estão na nuvem.');
+    } catch (e) { toast(authMsg(e.message)); }
+    if (wasFirst && S.profile) tab = 'hoje';
+    render();
+  };
+  const creds = () => {
+    const email = $('#cem').value.trim(), password = $('#cpw').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Digite um e-mail válido.'); return null; }
+    if (password.length < 6) { toast('A senha precisa ter pelo menos 6 caracteres.'); return null; }
+    return { email, password };
+  };
+  if ($('#cin')) $('#cin').onclick = async () => {
+    const c = creds(); if (!c) return;
+    $('#cin').disabled = true;
+    try { setSession(await sbAuth('token?grant_type=password', c)); await afterLogin(); }
+    catch (e) { toast(authMsg(e.message)); $('#cin').disabled = false; }
+  };
+  if ($('#cup')) $('#cup').onclick = async () => {
+    const c = creds(); if (!c) return;
+    $('#cup').disabled = true;
+    try {
+      const j = await sbAuth(`signup?redirect_to=${encodeURIComponent('https://joseaugustoals.github.io/fit/')}`, c);
+      if (j.access_token) { setSession(j); await afterLogin(); }
+      else { toast('Conta criada! Abra o e-mail de confirmação, toque no link e depois volte aqui e toque em Entrar.', 6000); $('#cup').disabled = false; }
+    } catch (e) { toast(authMsg(e.message)); $('#cup').disabled = false; }
+  };
+  if ($('#csync')) $('#csync').onclick = async () => {
+    $('#csync').disabled = true;
+    try { const r = await cloudPull(); toast(r === 'pulled' ? 'Dados da nuvem trazidos ✅' : 'Sincronizado ✅'); }
+    catch (e) { toast(authMsg(e.message)); }
+    render();
+  };
+  if ($('#cout')) $('#cout').onclick = () => {
+    if (!confirm('Sair da nuvem? Seus dados continuam neste aparelho e na nuvem.')) return;
+    cloud = null; cloudStore(); render();
+  };
 }
 function day(d = viewDate) {
   if (!S.days[d]) S.days[d] = { meals: [], acts: [], health: null };
@@ -1001,7 +1151,7 @@ async function pullHealth(manual = false) {
   } catch { if (manual) toast('Não consegui buscar agora (sem internet?).'); return 0; }
   finally { syncBusy = false; }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullHealth(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncOnOpen(); });
 
 function renderAtividade() {
   const T = dayTotals();
@@ -1463,6 +1613,7 @@ function renderAjustes() {
   const first = !S.profile;
   app.innerHTML = `
     ${header(first ? 'Bem-vindo 👋' : 'Ajustes', first ? 'Vamos calcular sua meta. Leva 1 minuto.' : '', first ? '' : `<button class="btn-2" style="min-height:36px" data-go="hoje">Fechar</button>`)}
+    ${first ? cloudCard().replace('Entre com seu e-mail para guardar tudo na nuvem.', 'Já usa o FitCoach em outro celular? Entre com seu e-mail para trazer seus dados.') : ''}
     <div class="card">
       <h2>Seu perfil</h2>
       <label for="pn">Nome</label><input id="pn" value="${esc(p.name)}" autocomplete="given-name">
@@ -1501,6 +1652,7 @@ function renderAjustes() {
 
     <button class="full" id="psave" style="margin-top:14px">${first ? 'Começar' : 'Salvar'}</button>
 
+    ${first ? '' : cloudCard()}
     ${first ? '' : `<div class="card">
       <h2>Seus dados</h2>
       <p class="tiny">Tudo fica guardado só neste aparelho. Toque em Exportar e escolha <b>Salvar em Arquivos → iCloud Drive</b> para ter uma cópia segura.
@@ -1519,6 +1671,7 @@ function renderAjustes() {
       <p class="tiny" style="margin-top:8px">Este app não substitui acompanhamento de nutricionista ou médico. Estimativas por foto têm margem de erro de ~10–20%.</p>
     </div>`;
   bindCommon();
+  bindCloud();
   const read = () => ({
     name: $('#pn').value.trim(), sex: $('#ps').value, age: r0(num($('#pa').value)), height: r0(num($('#ph2').value)),
     startWeight: r1(num($('#pw').value)), goal: r1(num($('#pg').value)), pace: num($('#pp').value), factor: num($('#pf').value), eatback: num($('#pe').value),
@@ -1566,7 +1719,7 @@ function renderAjustes() {
         save(); toast('Backup restaurado'); go('hoje');
       } catch { toast('Arquivo de backup inválido.'); }
     };
-    $('#wipe').onclick = () => { if (confirm('Apagar todos os dados deste app? Não dá para desfazer.')) { localStorage.removeItem(STORE_KEY); S = defaultState(); go('ajustes'); } };
+    $('#wipe').onclick = () => { if (confirm('Apagar todos os dados deste aparelho? Não dá para desfazer. (A cópia na nuvem continua lá.)')) { localStorage.removeItem(STORE_KEY); cloud = null; cloudStore(); S = defaultState(); go('ajustes'); } };
   }
 }
 
@@ -1581,5 +1734,5 @@ function renderAjustes() {
   }
 })();
 render();
-pullHealth();
+syncOnOpen();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
