@@ -1349,8 +1349,8 @@ function planHint(type) {
   return `<div class="plan-hint" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg-2,rgba(127,127,127,.08))">
     <div class="tiny">📋 Sugestão do plano</div>
     <div class="row between" style="gap:8px">
-      <div style="min-width:0"><b style="font-size:14px">${esc(o.name)}</b><div class="tiny num">${fmt(o.kcal)} kcal · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div></div>
-      <button class="btn-2" style="min-height:34px;padding:6px 10px;white-space:nowrap" data-plan-eat="${type}|${o.ix}">✅ Comi</button>
+      <div style="min-width:0;cursor:pointer" data-plan-edit="${type}|${o.ix}" role="button"><b style="font-size:14px">${esc(o.name)}</b><div class="tiny num">${fmt(o.kcal)} kcal · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div></div>
+      <button class="btn-2" style="min-height:34px;padding:6px 10px;white-space:nowrap" data-plan-edit="${type}|${o.ix}">Ver ›</button>
     </div></div>`;
 }
 function bindPlanButtons() {
@@ -1386,7 +1386,7 @@ function renderPlano() {
         <div><div class="tiny">Carbo</div><b>${r0(tot.c)} g</b></div>
         <div><div class="tiny">Gordura</div><b>${r0(tot.f)} g</b></div>
       </div>
-      <p class="tiny" style="margin-top:8px">Somando a opção ⭐ de cada refeição. Toque em “Usar esta” para trocar a opção que aparece na tela Hoje.</p>
+      <p class="tiny" style="margin-top:8px">Aqui é só consulta: nada é lançado até você tocar em “Comi esta”. Somando a opção ⭐ de cada refeição. Toque em “Usar esta” para trocar a opção que aparece na tela Hoje.</p>
     </div>
     ${types.map((t) => {
       const done = D.meals.some((m) => m.type === t);
