@@ -1655,7 +1655,7 @@ function renderAjustes() {
     ${first ? '' : cloudCard()}
     ${first ? '' : `<div class="card">
       <h2>Seus dados</h2>
-      <p class="tiny">Tudo fica guardado só neste aparelho. Toque em Exportar e escolha <b>Salvar em Arquivos → iCloud Drive</b> para ter uma cópia segura.
+      <p class="tiny">${cloud ? 'Seus dados já estão na nuvem. Se quiser uma cópia extra, toque em Exportar' : 'Tudo fica guardado só neste aparelho. Toque em Exportar'} e escolha <b>Salvar em Arquivos → iCloud Drive</b> para ter uma cópia segura.
         ${S.settings.lastBackup ? `Último backup: <b>${new Date(S.settings.lastBackup + 'T12:00').toLocaleDateString('pt-BR')}</b>.` : '<b>Você ainda não fez nenhum backup.</b>'}</p>
       <div class="grid2" style="margin-top:10px">
         <button class="btn-2" id="exp">⬇️ Exportar backup</button>
