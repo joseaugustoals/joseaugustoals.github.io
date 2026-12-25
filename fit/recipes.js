@@ -5,7 +5,7 @@
 // {
 //   id: 'bolo-de-banana-fit',          // único, sem espaços
 //   name: 'Bolo de banana fit',
-//   cat: 'doces' | 'refeicoes' | 'cafe' | 'lanches',
+//   cat: 'doces' | 'refeicoes' | 'cafe' | 'lanches' | 'bebidas',
 //   emoji: '🍌',
 //   servings: 8,                        // quantas porções a receita rende
 //   serving: '1 fatia (70 g)',          // o que é 1 porção
@@ -23,6 +23,7 @@ export const RECIPE_CATS = [
   ['refeicoes', '🍽️', 'Refeições'],
   ['cafe', '☕️', 'Café da manhã'],
   ['lanches', '⚡', 'Lanches rápidos'],
+  ['bebidas', '🥤', 'Bebidas'],
 ];
 
 export const RECIPES = [
@@ -169,7 +170,7 @@ export const RECIPES = [
   {
     id: 'isotonico-melancia',
     name: 'Isotônico caseiro de melancia',
-    cat: 'lanches', emoji: '🍉',
+    cat: 'bebidas', emoji: '🍉',
     servings: 1, serving: '1 garrafinha', time: '5 min + freezer',
     source: 'Instagram',
     ingredients: ['1 fatia de melancia (~200 g)', 'Suco de 1 limão', '2 colheres de sopa de mel', '1 pitada de sal'],
@@ -180,7 +181,7 @@ export const RECIPES = [
   {
     id: 'isotonico-manga',
     name: 'Isotônico caseiro de manga',
-    cat: 'lanches', emoji: '🥭',
+    cat: 'bebidas', emoji: '🥭',
     servings: 1, serving: '1 garrafinha', time: '5 min + freezer',
     source: 'Instagram',
     ingredients: ['1/2 manga picada (~150 g)', '150 ml de água de coco', '2 colheres de sopa de mel'],
@@ -191,7 +192,7 @@ export const RECIPES = [
   {
     id: 'isotonico-laranja',
     name: 'Isotônico caseiro de laranja',
-    cat: 'lanches', emoji: '🍊',
+    cat: 'bebidas', emoji: '🍊',
     servings: 1, serving: '1 garrafinha', time: '5 min + freezer',
     source: 'Instagram',
     ingredients: ['100 ml de suco de laranja (natural ou de caixinha)', '150 ml de água de coco', '2 colheres de sopa de mel', '1 pitada de sal'],
@@ -279,7 +280,7 @@ export const RECIPES = [
   {
     id: 'bebida-uva-com-gas',
     name: 'Bebida refrescante de uva com gás',
-    cat: 'lanches', emoji: '🍇',
+    cat: 'bebidas', emoji: '🍇',
     servings: 1, serving: '1 copo grande', time: '2 min',
     source: 'Instagram',
     ingredients: ['Bastante gelo', 'Suco de 1/2 limão', '150 ml de suco de uva integral', '100 ml de água com gás'],
