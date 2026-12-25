@@ -1503,7 +1503,8 @@ function renderAjustes() {
 
     ${first ? '' : `<div class="card">
       <h2>Seus dados</h2>
-      <p class="tiny">Tudo fica guardado só neste aparelho. Faça backup de vez em quando.</p>
+      <p class="tiny">Tudo fica guardado só neste aparelho. Toque em Exportar e escolha <b>Salvar em Arquivos → iCloud Drive</b> para ter uma cópia segura.
+        ${S.settings.lastBackup ? `Último backup: <b>${new Date(S.settings.lastBackup + 'T12:00').toLocaleDateString('pt-BR')}</b>.` : '<b>Você ainda não fez nenhum backup.</b>'}</p>
       <div class="grid2" style="margin-top:10px">
         <button class="btn-2" id="exp">⬇️ Exportar backup</button>
         <label class="btn btn-2" for="imp" style="cursor:pointer">⬆️ Importar</label>
@@ -1544,9 +1545,16 @@ function renderAjustes() {
     save(); toast('Salvo ✅'); go('hoje');
   };
   if (!first) {
-    $('#exp').onclick = () => {
+    $('#exp').onclick = async () => {
       const data = { ...S, settings: { ...S.settings, apiKey: '' } };
       const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const file = new File([blob], `fitcoach-backup-${today()}.json`, { type: 'application/json' });
+      // No iPhone abre a folha de compartilhar: "Salvar em Arquivos" guarda no iCloud Drive.
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Backup FitCoach' }); S.settings.lastBackup = today(); save(); return; }
+        catch (err) { if (err?.name === 'AbortError') return; }
+      }
+      S.settings.lastBackup = today(); save();
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fitcoach-backup-${today()}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
