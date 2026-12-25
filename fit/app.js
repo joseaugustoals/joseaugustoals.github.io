@@ -571,7 +571,6 @@ function renderHoje() {
             <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
             <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
           </li>`).join('')}</ul>` : ''}
-        ${!list.length ? planHint(type) : ''}
       </div>`;
     }).join('')}
 
