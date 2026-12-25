@@ -1,6 +1,7 @@
 // FitCoach — personal trainer + nutricionista com IA (PWA, dados ficam só no seu iPhone)
 import { FOODS, COMBOS } from './foods.js';
 import { RECIPES, RECIPE_CATS } from './recipes.js';
+import { MEAL_PLANS } from './plans.js';
 const STORE_KEY = 'fitcoach.v1';
 const SDK_URL = './vendor/anthropic-sdk-1.1.0.mjs';
 
@@ -429,7 +430,7 @@ function render() {
   else delete document.documentElement.dataset.theme;
   $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('#tabs').classList.toggle('hidden', !S.profile);
-  ({ hoje: renderHoje, registrar: renderRegistrar, atividade: renderAtividade, doce: renderDoce, receitas: renderReceitas, progresso: renderProgresso, ajustes: renderAjustes })[tab]();
+  ({ hoje: renderHoje, registrar: renderRegistrar, atividade: renderAtividade, doce: renderDoce, receitas: renderReceitas, plano: renderPlano, progresso: renderProgresso, ajustes: renderAjustes })[tab]();
   window.scrollTo(0, 0);
 }
 function go(t) { tab = t; render(); }
@@ -533,7 +534,7 @@ function renderHoje() {
       ${macroView ? macroDetail(meals, T) : ''}
     </div>
 
-    <div class="row between" style="margin:22px 2px 0"><h2 style="margin:0">Refeições</h2><span class="tiny num">${fmt(T.eaten.kcal)} kcal no dia</span></div>
+    <div class="row between" style="margin:22px 2px 0"><h2 style="margin:0">Refeições</h2><div class="row" style="gap:8px"><span class="tiny num">${fmt(T.eaten.kcal)} kcal</span><button class="btn-2" style="min-height:34px;padding:6px 12px" data-go="plano">📋 Meu plano</button></div></div>
     ${MEAL_TYPES.map((type) => {
       const list = meals.filter((m) => m.type === type);
       if (!list.length && type === 'Outros') return '';
@@ -570,6 +571,7 @@ function renderHoje() {
             <button class="x" data-star-meal="${m.id}" aria-label="Favoritar">${isFavorite(m.name) ? '★' : '☆'}</button>
             <button class="x" data-del-meal="${m.id}" aria-label="Apagar">×</button>
           </li>`).join('')}</ul>` : ''}
+        ${!list.length ? planHint(type) : ''}
       </div>`;
     }).join('')}
 
@@ -595,6 +597,7 @@ function renderHoje() {
   });
   $$('[data-macro]').forEach((b) => b.onclick = () => { macroView = macroView === b.dataset.macro ? null : b.dataset.macro; render(); });
   $$('[data-macro-close]').forEach((b) => b.onclick = () => { macroView = null; render(); });
+  bindPlanButtons();
   $$('[data-add-type]').forEach((b) => b.onclick = () => { regType = b.dataset.addType; draft = null; editCtx = null; tab = 'registrar'; render(); });
   $$('[data-open-meal]').forEach((b) => b.onclick = () => {
     const m = day().meals.find((x) => x.id === b.dataset.openMeal); if (!m) return;
@@ -1329,6 +1332,80 @@ function renderReceita(r) {
     logMeal({ type: $('#rtype').value, name: `${r.name} · ${qt} ${k > 1 ? 'porções' : 'porção'}`, kcal: s.kcal * k, p: s.p * k, c: s.c * k, f: s.f * k, items }, today());
     save(); toast(`Registrado ✅ ${fmt(s.kcal * k)} kcal em ${$('#rtype').value}`);
   };
+}
+
+
+/* ----- MEU PLANO ----- */
+function activePlan() { return MEAL_PLANS.find((p) => p.id === S.planId) || MEAL_PLANS[0]; }
+function planOption(type, ix) {
+  const o = activePlan()?.meals?.[type]?.[ix]; if (!o) return null;
+  const items = o.items.map(([name, qty, uix]) => { const f = allFoods().find((x) => x[0] === name); return f ? foodItem(f, qty, uix) : null; }).filter(Boolean);
+  const t = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.protein_g, c: a.c + i.carbs_g, f: a.f + i.fat_g }), { kcal: 0, p: 0, c: 0, f: 0 });
+  return { type, ix, name: o.name, items, ...t };
+}
+function planPick(type) { return (S.planPick || {})[type] || 0; }
+function planHint(type) {
+  const o = planOption(type, planPick(type)); if (!o) return '';
+  return `<div class="plan-hint" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg-2,rgba(127,127,127,.08))">
+    <div class="tiny">📋 Sugestão do plano</div>
+    <div class="row between" style="gap:8px">
+      <div style="min-width:0"><b style="font-size:14px">${esc(o.name)}</b><div class="tiny num">${fmt(o.kcal)} kcal · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div></div>
+      <button class="btn-2" style="min-height:34px;padding:6px 10px;white-space:nowrap" data-plan-eat="${type}|${o.ix}">✅ Comi</button>
+    </div></div>`;
+}
+function bindPlanButtons() {
+  $$('[data-plan-eat]').forEach((b) => b.onclick = () => {
+    const [type, ix] = b.dataset.planEat.split('|'); const o = planOption(type, +ix); if (!o) return;
+    logMeal({ type, name: o.name, kcal: o.kcal, p: o.p, c: o.c, f: o.f, items: o.items.map((i) => ({ ...i, kcal: r0(i.kcal), protein_g: r1(i.protein_g), carbs_g: r1(i.carbs_g), fat_g: r1(i.fat_g) })) });
+    save(); toast(`Registrado ✅ ${fmt(o.kcal)} kcal em ${type}`); render();
+  });
+  $$('[data-plan-edit]').forEach((b) => b.onclick = () => {
+    const [type, ix] = b.dataset.planEdit.split('|'); const o = planOption(type, +ix); if (!o) return;
+    draft = { type, name: o.name, thumb: null, confidence: null, notes: '', items: o.items.map((i) => ({ ...i })), fav: false };
+    editCtx = null; tab = 'registrar'; render();
+  });
+  $$('[data-plan-pick]').forEach((b) => b.onclick = () => {
+    const [type, ix] = b.dataset.planPick.split('|'); S.planPick = { ...(S.planPick || {}), [type]: +ix }; save(); render();
+  });
+}
+function renderPlano() {
+  const P = activePlan();
+  const types = MEAL_TYPES.filter((t) => P?.meals?.[t]?.length);
+  const picked = types.map((t) => planOption(t, planPick(t))).filter(Boolean);
+  const tot = picked.reduce((a, o) => ({ kcal: a.kcal + o.kcal, p: a.p + o.p, c: a.c + o.c, f: a.f + o.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  const D = day();
+  app.innerHTML = `
+    <button class="btn-ghost" data-go="hoje" style="margin-top:12px">‹ Hoje</button>
+    ${header('📋 Meu plano', esc(P?.name || ''))}
+    ${MEAL_PLANS.length > 1 ? `<div class="card"><label for="plsel">Plano ativo</label><select id="plsel">${MEAL_PLANS.map((p) => `<option value="${p.id}" ${p.id === P.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}
+    <div class="card">
+      <p class="tiny" style="margin:0 0 10px">${esc(P?.note || '')}</p>
+      <div class="grid3 num" style="grid-template-columns:repeat(4,1fr)">
+        <div><div class="tiny">Dia do plano</div><b>${fmt(tot.kcal)}</b> <span class="tiny">kcal</span></div>
+        <div><div class="tiny">Proteína</div><b>${r0(tot.p)} g</b></div>
+        <div><div class="tiny">Carbo</div><b>${r0(tot.c)} g</b></div>
+        <div><div class="tiny">Gordura</div><b>${r0(tot.f)} g</b></div>
+      </div>
+      <p class="tiny" style="margin-top:8px">Somando a opção ⭐ de cada refeição. Toque em “Usar esta” para trocar a opção que aparece na tela Hoje.</p>
+    </div>
+    ${types.map((t) => {
+      const done = D.meals.some((m) => m.type === t);
+      return `<h2 style="margin:22px 2px 6px">${MEAL_ICONS[t]} ${t}${done ? ' <span class="tiny" style="color:var(--accent)">✓ lançado</span>' : ''}</h2>
+      ${P.meals[t].map((_, ix) => { const o = planOption(t, ix); const on = planPick(t) === ix; return `
+        <div class="card" style="${on ? 'outline:2px solid var(--accent);outline-offset:-2px' : ''}">
+          <div class="row between" style="gap:8px"><h3 style="margin:0">${on ? '⭐ ' : ''}${esc(o.name)}</h3><b class="num" style="white-space:nowrap">${fmt(o.kcal)} kcal</b></div>
+          <div class="tiny num">Opção ${ix + 1} · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div>
+          <ul style="margin:8px 0 0 18px;line-height:1.6">${o.items.map((i) => `<li>${esc(itemLabel(i))} <span class="tiny num">${fmt(i.kcal)} kcal</span></li>`).join('')}</ul>
+          <button class="full" data-plan-eat="${t}|${ix}" style="margin-top:10px;white-space:nowrap">✅ Comi esta</button>
+          <div class="row" style="gap:6px;margin-top:6px">
+            <button class="btn-2" data-plan-edit="${t}|${ix}" style="flex:1;white-space:nowrap">✏️ Ajustar</button>
+            ${on ? '' : `<button class="btn-2" data-plan-pick="${t}|${ix}" style="flex:1;white-space:nowrap">⭐ Usar esta</button>`}
+          </div>
+        </div>`; }).join('')}`;
+    }).join('')}
+    <p class="tiny" style="margin:16px 4px">Lança no dia aberto na tela Hoje (${esc(prettyDate(viewDate))}). “Ajustar” abre a refeição para você mudar quantidades antes de salvar.</p>`;
+  bindCommon(); bindPlanButtons();
+  const sel = $('#plsel'); if (sel) sel.onchange = () => { S.planId = sel.value; save(); render(); };
 }
 
 /* ----- DOCE ----- */
