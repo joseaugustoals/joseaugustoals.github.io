@@ -189,6 +189,19 @@ export const FOODS = [
   ['Suco de cupuaçu sem açúcar', 15, 0.4, 3, 0.3, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
   ['Suco de graviola com açúcar', 55, 0.4, 13.5, 0.1, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
   ['Suco de graviola sem açúcar', 20, 0.3, 4.5, 0.1, [['copo 200 ml', 200], ['copo 300 ml', 300]]],
+  ['Farelo de aveia', 246, 17.3, 66, 7, [['colher de sopa', 10]]],
+  ['Chia', 486, 16.5, 42, 30.7, [['colher de chá', 5], ['colher de sopa', 10]]],
+  ['Requeijão light', 185, 10, 4, 14.5, [['colher de sopa', 10]]],
+  ['Leite em pó desnatado', 362, 34.7, 53, 0.9, [['colher de sopa', 10]]],
+  ['Iogurte proteico zero (tipo Triplo Zero)', 55, 7.5, 6, 0, [['pote 150 g', 150]]],
+  ['Ervilha', 74, 4.6, 13.4, 0.4, [['colher de sopa cheia', 30]]],
+  ['Torrada integral', 380, 13, 70, 5, [['unidade', 5]]],
+  ['Rap 10 integral (wrap)', 290, 9, 48, 6.5, [['unidade', 40]]],
+  ['Molho de tomate (passata)', 30, 1.4, 5.5, 0.2, [['colher de sopa', 10]]],
+  ['Legumes variados (tomate, cenoura, beterraba)', 25, 1.2, 5, 0.2, [['colher de sopa', 20]]],
+  ['Gema de ovo', 352, 15.9, 1.8, 30.9, [['gema', 17]]],
+  ['Mingau de aveia (com leite desnatado)', 75, 4, 11, 1.5, [['prato raso', 200]]],
+  ['Chá sem açúcar (melissa, camomila…)', 1, 0, 0.2, 0, [['xícara', 150]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]

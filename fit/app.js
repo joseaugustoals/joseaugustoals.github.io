@@ -1341,7 +1341,7 @@ function planOption(type, ix) {
   const o = activePlan()?.meals?.[type]?.[ix]; if (!o) return null;
   const items = o.items.map(([name, qty, uix]) => { const f = allFoods().find((x) => x[0] === name); return f ? foodItem(f, qty, uix) : null; }).filter(Boolean);
   const t = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.protein_g, c: a.c + i.carbs_g, f: a.f + i.fat_g }), { kcal: 0, p: 0, c: 0, f: 0 });
-  return { type, ix, name: o.name, items, ...t };
+  return { type, ix, name: o.name, src: o.src, items, ...t };
 }
 function planPick(type) { return (S.planPick || {})[type] || 0; }
 function planHint(type) {
@@ -1371,7 +1371,7 @@ function bindPlanButtons() {
 function renderPlano() {
   const P = activePlan();
   const types = MEAL_TYPES.filter((t) => P?.meals?.[t]?.length);
-  const picked = types.map((t) => planOption(t, planPick(t))).filter(Boolean);
+  const picked = types.filter((t) => t !== 'Outros').map((t) => planOption(t, planPick(t))).filter(Boolean);
   const tot = picked.reduce((a, o) => ({ kcal: a.kcal + o.kcal, p: a.p + o.p, c: a.c + o.c, f: a.f + o.f }), { kcal: 0, p: 0, c: 0, f: 0 });
   const D = day();
   app.innerHTML = `
@@ -1390,11 +1390,11 @@ function renderPlano() {
     </div>
     ${types.map((t) => {
       const done = D.meals.some((m) => m.type === t);
-      return `<h2 style="margin:22px 2px 6px">${MEAL_ICONS[t]} ${t}${done ? ' <span class="tiny" style="color:var(--accent)">✓ lançado</span>' : ''}</h2>
+      return `<h2 style="margin:22px 2px 6px">${t === 'Outros' && P.labels?.[t] ? '🌙' : MEAL_ICONS[t]} ${esc(P.labels?.[t] || t)}${done ? ' <span class="tiny" style="color:var(--accent)">✓ lançado</span>' : ''}</h2>
       ${P.meals[t].map((_, ix) => { const o = planOption(t, ix); const on = planPick(t) === ix; return `
         <div class="card" style="${on ? 'outline:2px solid var(--accent);outline-offset:-2px' : ''}">
           <div class="row between" style="gap:8px"><h3 style="margin:0">${on ? '⭐ ' : ''}${esc(o.name)}</h3><b class="num" style="white-space:nowrap">${fmt(o.kcal)} kcal</b></div>
-          <div class="tiny num">Opção ${ix + 1} · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div>
+          <div class="tiny num">${o.src ? esc(o.src) : `Opção ${ix + 1}`} · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div>
           <ul style="margin:8px 0 0 18px;line-height:1.6">${o.items.map((i) => `<li>${esc(itemLabel(i))} <span class="tiny num">${fmt(i.kcal)} kcal</span></li>`).join('')}</ul>
           <button class="full" data-plan-eat="${t}|${ix}" style="margin-top:10px;white-space:nowrap">✅ Comi esta</button>
           <div class="row" style="gap:6px;margin-top:6px">
@@ -1403,6 +1403,7 @@ function renderPlano() {
           </div>
         </div>`; }).join('')}`;
     }).join('')}
+    ${(P.guide || []).map(([title, lines]) => `<details class="card"><summary style="cursor:pointer;font-weight:600">📖 ${esc(title)}</summary><ul style="margin:10px 0 0 18px;line-height:1.6">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}
     <p class="tiny" style="margin:16px 4px">Lança no dia aberto na tela Hoje (${esc(prettyDate(viewDate))}). “Ajustar” abre a refeição para você mudar quantidades antes de salvar.</p>`;
   bindCommon(); bindPlanButtons();
   const sel = $('#plsel'); if (sel) sel.onchange = () => { S.planId = sel.value; save(); render(); };
