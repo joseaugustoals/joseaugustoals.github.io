@@ -450,7 +450,7 @@ export const RECIPES = [
     source: '@fernandoostillio.nutri (Instagram)',
     ingredients: ['40 g de whey sabor baunilha ou doce de leite', '40 g de leite em pó desnatado', 'Água aos poucos, até a textura cremosa', '30 g de doce de leite zero', '1 paçoca tipo rolha (15 g)'],
     steps: ['Misture o whey, o leite em pó e a água até formar um creme liso.', 'Leve ao freezer por 1 hora.', 'Aqueça o doce de leite por 30 segundos no micro-ondas.', 'Monte o potinho: creme gelado, calda quente por cima e paçoca esfarelada.'],
-    tip: 'Receita do mesmo nutricionista da dieta flexível. Macros informados por ele.',
+    tip: 'Macros informados pelo autor da receita.',
     perServing: { kcal: 95, p: 10, c: 9, f: 2 },
   },
   {
