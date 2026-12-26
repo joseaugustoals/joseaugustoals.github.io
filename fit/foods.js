@@ -11,6 +11,8 @@ export const FOODS = [
   ['Pão francês', 300, 8, 58.6, 3.1, [['unidade', 50]]],
   ['Pão de forma branco', 266, 7.6, 49, 3.3, [['fatia', 25]]],
   ['Pão de forma integral', 253, 9.4, 49.9, 3.7, [['fatia', 25]]],
+  ['Pão doce caseiro', 330, 8, 57, 7, [['fatia', 50], ['fatia grande', 80], ['pãozinho / unidade', 60]]],
+  ['Pão caseiro (salgado)', 290, 8.5, 52, 5, [['fatia', 50], ['fatia grande', 80]]],
   ['Pão de queijo', 363, 5.1, 34.2, 24.6, [['unidade média', 40]]],
   ['Tapioca (goma hidratada)', 240, 0, 60, 0, [['tapioca média', 60], ['colher de sopa', 15]]],
   ['Cuscuz de milho', 113, 2.2, 25.3, 0.7, [['porção (fatia)', 100]]],
