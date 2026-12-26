@@ -1338,7 +1338,12 @@ function renderReceita(r) {
 function activePlan() { return MEAL_PLANS.find((p) => p.id === S.planId) || MEAL_PLANS[0]; }
 function planOption(type, ix) {
   const o = activePlan()?.meals?.[type]?.[ix]; if (!o) return null;
-  const items = o.items.map(([name, qty, uix]) => { const f = allFoods().find((x) => x[0] === name); return f ? foodItem(f, qty, uix) : null; }).filter(Boolean);
+  const items = o.items.map(([name, qty, uix, med]) => {
+    const f = allFoods().find((x) => x[0] === name); if (!f) return null;
+    const it = foodItem(f, qty, uix);
+    if (med) it.portion = `${med} (${r0(uix >= 0 && f[5][uix] ? qty * f[5][uix][1] : qty)} g)`;
+    return it;
+  }).filter(Boolean);
   const t = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.protein_g, c: a.c + i.carbs_g, f: a.f + i.fat_g }), { kcal: 0, p: 0, c: 0, f: 0 });
   return { type, ix, name: o.name, src: o.src, items, ...t };
 }
@@ -1385,16 +1390,15 @@ function renderPlano() {
         <div><div class="tiny">Carbo</div><b>${r0(tot.c)} g</b></div>
         <div><div class="tiny">Gordura</div><b>${r0(tot.f)} g</b></div>
       </div>
-      <p class="tiny" style="margin-top:8px">Aqui é só consulta: nada é lançado até você tocar em “Comi esta”. Somando a opção ⭐ de cada refeição. Toque em “Usar esta” para trocar a opção que aparece na tela Hoje.</p>
+      <p class="tiny" style="margin-top:8px">Aqui é só consulta: nada é lançado até você tocar em “Comi esta”. Somando a opção ⭐ de cada refeição. Toque em “Usar esta” para escolher a opção ⭐ de cada refeição.</p>
     </div>
     ${types.map((t) => {
-      const done = D.meals.some((m) => m.type === t);
-      return `<h2 style="margin:22px 2px 6px">${t === 'Outros' && P.labels?.[t] ? '🌙' : MEAL_ICONS[t]} ${esc(P.labels?.[t] || t)}${done ? ' <span class="tiny" style="color:var(--accent)">✓ lançado</span>' : ''}</h2>
+      return `<h2 style="margin:22px 2px 6px">${t === 'Outros' && P.labels?.[t] ? '🌙' : MEAL_ICONS[t]} ${esc(P.labels?.[t] || t)}</h2>
       ${P.meals[t].map((_, ix) => { const o = planOption(t, ix); const on = planPick(t) === ix; return `
         <div class="card" style="${on ? 'outline:2px solid var(--accent);outline-offset:-2px' : ''}">
           <div class="row between" style="gap:8px"><h3 style="margin:0">${on ? '⭐ ' : ''}${esc(o.name)}</h3><b class="num" style="white-space:nowrap">${fmt(o.kcal)} kcal</b></div>
           <div class="tiny num">${o.src ? esc(o.src) : `Opção ${ix + 1}`} · P ${r0(o.p)} · C ${r0(o.c)} · G ${r0(o.f)}</div>
-          <ul style="margin:8px 0 0 18px;line-height:1.6">${o.items.map((i) => `<li>${esc(itemLabel(i))} <span class="tiny num">${fmt(i.kcal)} kcal</span></li>`).join('')}</ul>
+          <ul style="margin:8px 0 0 18px;line-height:1.6">${o.items.map((i) => `<li><b>${esc(i.portion)}</b> de ${esc(i.name)} <span class="tiny num">${fmt(i.kcal)} kcal</span></li>`).join('')}</ul>
           <button class="full" data-plan-eat="${t}|${ix}" style="margin-top:10px;white-space:nowrap">✅ Comi esta</button>
           <div class="row" style="gap:6px;margin-top:6px">
             <button class="btn-2" data-plan-edit="${t}|${ix}" style="flex:1;white-space:nowrap">✏️ Ajustar</button>
