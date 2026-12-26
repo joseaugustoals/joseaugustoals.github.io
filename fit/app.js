@@ -238,8 +238,9 @@ function plan() {
   let base = baseTdee + (losing ? -delta : gaining ? delta : 0) + (S.adjust || 0);
   base = Math.max(base, floor);
   const w = currentWeight();
-  const protein = r0((w > 0 && w / ((p.height / 100) ** 2) > 30 ? p.goal : w) * 1.8);
-  const fat = r0(w * 0.8);
+  // Padrão dos cardápios das nutricionistas: ~1,7 g/kg de proteína, ~0,6 g/kg de gordura, carbo com o restante.
+  const protein = r0((w > 0 && w / ((p.height / 100) ** 2) > 30 ? p.goal : w) * 1.7);
+  const fat = r0(w * 0.6);
   return { B, baseTdee, base, delta, losing, gaining, floor, baseline: B * (p.factor - 1), protein, fat };
 }
 function dayTotals(d = viewDate) {
