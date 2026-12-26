@@ -288,5 +288,15 @@ export const RECIPES = [
     tip: 'Rende um copo grande com menos calorias que uma lata de refrigerante (~140 kcal).',
     perServing: { kcal: 103, p: 0.3, c: 26, f: 0 },
   },
+  {
+    id: 'pao-com-ovo-airfryer',
+    name: 'Pão com ovo na air fryer (lanche pra variar o café)',
+    cat: 'cafe', emoji: '🍞',
+    servings: 2, serving: '2 fatias (metade da receita)', time: '15 min',
+    source: '@camilazeballos_ (Instagram)',
+    ingredients: ['4 ovos', '1 colher de requeijão light', 'Sal e orégano a gosto', '4 fatias de pão de forma'],
+    steps: ['Bata os ovos com o requeijão, o sal e o orégano.', 'Coloque as fatias de pão na cesta da air fryer e espalhe a mistura por cima (ou molhe o pão nela).', 'Air fryer a 180 °C por 8 a 10 min, até o ovo firmar e dourar.'],
+    tip: 'No vídeo aparece queijo gratinado por cima: com 1 fatia de muçarela por porção, soma ~50 kcal. Pão integral deixa mais nutritivo.',
+    perServing: { kcal: 290, p: 17, c: 25.5, f: 12 },
+  },
 ];
-
