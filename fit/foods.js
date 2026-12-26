@@ -206,6 +206,11 @@ export const FOODS = [
   ['Gema de ovo', 352, 15.9, 1.8, 30.9, [['gema', 17]]],
   ['Mingau de aveia (com leite desnatado)', 75, 4, 11, 1.5, [['prato raso', 200]]],
   ['Chá sem açúcar (melissa, camomila…)', 1, 0, 0.2, 0, [['xícara', 150]]],
+  ['Carne moída de patinho cozida', 219, 35.9, 0, 7.3, [['colher de sopa', 25]]],
+  ['Peixe cozido (tilápia)', 128, 26, 0, 2.7, [['posta', 200]]],
+  ['Peito de frango cozido', 163, 31.5, 0, 3.2, [['filé', 120]]],
+  ['Fruta (maçã, pera, laranja…)', 52, 0.5, 13.5, 0.2, [['unidade', 130]]],
+  ['Ovo inteiro (na massa da panqueca)', 143, 12.6, 0.7, 9.5, [['unidade', 50]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]

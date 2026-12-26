@@ -9,32 +9,32 @@ export const MEAL_PLANS = [
     labels: { 'Outros': 'Ceia (opcional)' },
     meals: {
       'Café da manhã': [
-        { name: 'Ovos, pão integral, banana e chia', src: 'Nutricionista 1 · opção 1', items: [['Ovo cozido', 100, G, '2 unidades'], ['Pão de forma integral', 25, G, '1 fatia'], ['Banana prata', 90, G, '1 unidade'], ['Chia', 5, G, '1 colher de chá'], ['Farelo de aveia', 10, G, '1 colher de sopa'], ['Requeijão light', 10, G, '1 colher de sopa']] },
-        { name: 'Panqueca de banana com whey e morangos', src: 'Nutricionista 1 · opção 2', items: [['Whey protein', 60, G, '2 scoops'], ['Chia', 4, G, '1 colher de chá'], ['Banana prata', 90, G, '1 unidade'], ['Farelo de aveia', 10, G, '1 colher de sopa'], ['Ovo cozido', 50, G, '1 unidade'], ['Morango', 50, G, '5 unidades']] },
+        { name: 'Ovos, pão integral, banana e chia', src: 'Nutricionista 1 · opção 1', items: [['Ovo frito', 100, G, '2 unidades'], ['Pão de forma integral', 25, G, '1 fatia'], ['Banana prata', 90, G, '1 unidade'], ['Chia', 5, G, '1 colher de chá'], ['Farelo de aveia', 10, G, '1 colher de sopa'], ['Requeijão light', 10, G, '1 colher de sopa']] },
+        { name: 'Panqueca de banana com whey e morangos', src: 'Nutricionista 1 · opção 2', items: [['Whey protein', 60, G, '2 scoops'], ['Chia', 4, G, '1 colher de chá'], ['Banana prata', 90, G, '1 unidade'], ['Farelo de aveia', 10, G, '1 colher de sopa'], ['Ovo inteiro (na massa da panqueca)', 50, G, '1 unidade'], ['Morango', 50, G, '5 unidades']] },
         { name: 'Claras, gemas, aveia e mamão', src: 'Nutricionista 2', items: [['Clara de ovo', 2, 0], ['Gema de ovo', 2, 0], ['Aveia em flocos', 20, G], ['Mamão papaia', 200, G]] },
       ],
       'Lanche da manhã': [
-        { name: 'Whey com leite em pó', src: 'Nutricionista 1 · opção 1', items: [['Whey protein', 30, G, '1 scoop'], ['Leite em pó desnatado', 10, G, '1 colher de sopa']] },
+        { name: 'Whey com leite desnatado', src: 'Nutricionista 1 · opção 1', items: [['Whey protein', 30, G, '1 scoop'], ['Leite desnatado', 10, G, '1 colher de sopa']] },
         { name: 'Iogurte proteico zero', src: 'Nutricionista 1 · opção 2', items: [['Iogurte proteico zero (tipo Triplo Zero)', 150, G, '1 unidade']] },
       ],
       'Almoço': [
-        { name: 'Arroz, feijão, carne moída e salada', src: 'Nutricionista 1 · opção 1', items: [['Arroz branco cozido', 60, G, '4 colheres de sopa'], ['Feijão carioca cozido', 20, G, '1 colher de sopa'], ['Carne moída cozida', 150, G, '6 colheres de sopa'], ['Alface', 40, G, 'verduras cruas à vontade'], ['Azeite de oliva', 4, G, '1/2 colher de sopa'], ['Legumes variados (tomate, cenoura, beterraba)', 80, G, '4 colheres de sopa']] },
-        { name: 'Purê, tilápia, ervilha e salada', src: 'Nutricionista 1 · opção 2', items: [['Purê de batata', 100, G, '1 colher de servir'], ['Tilápia grelhada', 200, G, '1 posta'], ['Ervilha', 30, G, '1 colher de sopa cheia'], ['Alface', 40, G, 'verduras cruas à vontade'], ['Alface', 80, G, '3 colheres de sopa de salada verde'], ['Azeite de oliva', 4, G, '1/2 colher de sopa']] },
-        { name: 'Frango ou patinho, arroz e vegetais', src: 'Nutricionista 2', items: [['Peito de frango grelhado', 150, G], ['Arroz branco cozido', 100, G], ['Azeite de oliva', 8, G, '1 colher de sobremesa'], ['Legumes variados (tomate, cenoura, beterraba)', 200, G, 'mínimo (livre)']] },
+        { name: 'Arroz, feijão, carne moída de patinho e salada', src: 'Nutricionista 1 · opção 1', items: [['Arroz branco cozido', 60, G, '4 colheres de sopa'], ['Feijão carioca cozido', 20, G, '1 colher de sopa'], ['Carne moída de patinho cozida', 150, G, '6 colheres de sopa (ou 200 g de frango cozido)'], ['Alface', 40, G, 'verduras cruas à vontade'], ['Azeite de oliva', 4, G, '1/2 colher de sopa'], ['Legumes variados (tomate, cenoura, beterraba)', 80, G, '4 colheres de sopa']] },
+        { name: 'Purê, peixe cozido, ervilha e salada', src: 'Nutricionista 1 · opção 2', items: [['Purê de batata', 100, G, '1 colher de servir'], ['Peixe cozido (tilápia)', 200, G, '1 posta'], ['Ervilha', 30, G, '1 colher de sopa cheia'], ['Alface', 40, G, 'verduras cruas à vontade'], ['Alface', 80, G, '3 colheres de sopa de salada verde'], ['Azeite de oliva', 4, G, '1/2 colher de sopa']] },
+        { name: 'Frango ou patinho, arroz e vegetais', src: 'Nutricionista 2', items: [['Peito de frango grelhado', 150, G, '150 g (ou patinho)'], ['Arroz branco cozido', 100, G], ['Azeite de oliva', 8, G, '1 colher de sobremesa'], ['Legumes variados (tomate, cenoura, beterraba)', 200, G, 'mínimo (livre)']] },
       ],
       'Lanche da tarde': [
         { name: 'Bananas com whey e farelo de aveia', src: 'Nutricionista 1 · opção 1', items: [['Banana prata', 180, G, '2 unidades'], ['Leite em pó desnatado', 10, G, '1 colher de sopa'], ['Farelo de aveia', 10, G, '1 colher de sopa'], ['Whey protein', 30, G, '1 scoop']] },
-        { name: 'Pão integral, ovos, requeijão e uvas', src: 'Nutricionista 1 · opção 2', items: [['Pão de forma integral', 25, G, '1 fatia'], ['Requeijão light', 10, G, '1 colher de sopa'], ['Ovo cozido', 100, G, '2 unidades'], ['Uva', 55, G, '1 punhado']] },
+        { name: 'Pão integral, ovos, requeijão e uvas', src: 'Nutricionista 1 · opção 2', items: [['Pão de forma integral', 25, G, '1 fatia (ou 6 torradas integrais)'], ['Requeijão light', 10, G, '1 colher de sopa'], ['Ovo frito', 100, G, '2 unidades'], ['Uva', 55, G, '1 punhado']] },
         { name: 'Claras, pão, gema e maçã', src: 'Nutricionista 2', items: [['Clara de ovo', 2, 0], ['Pão francês', 25, G, 'meio pão'], ['Gema de ovo', 1, 0], ['Maçã', 1, 0]] },
       ],
       'Jantar': [
-        { name: 'Wrap integral de carne moída', src: 'Nutricionista 1 · opção 1', items: [['Rap 10 integral (wrap)', 80, G, '2 unidades'], ['Molho de tomate (passata)', 20, G, '2 colheres de sopa'], ['Carne moída cozida', 100, G, '4 colheres de sopa cheias'], ['Cenoura crua', 10, G, '1 colher de sopa ralada'], ['Queijo muçarela', 10, G, '1 fatia']] },
-        { name: 'Batata-doce, frango e legumes', src: 'Nutricionista 1 · opção 2', items: [['Batata-doce cozida', 100, G, '1 unidade pequena'], ['Frango desfiado', 120, G, '1 filé'], ['Legumes variados (tomate, cenoura, beterraba)', 80, G, '3 colheres de sopa']] },
-        { name: 'Frango ou patinho, arroz e vegetais', src: 'Nutricionista 2', items: [['Peito de frango grelhado', 150, G], ['Arroz branco cozido', 50, G], ['Legumes variados (tomate, cenoura, beterraba)', 200, G, 'mínimo (livre)']] },
+        { name: 'Wrap integral de carne moída de patinho', src: 'Nutricionista 1 · opção 1', items: [['Rap 10 integral (wrap)', 80, G, '2 unidades'], ['Molho de tomate (passata)', 20, G, '2 colheres de sopa'], ['Carne moída de patinho cozida', 100, G, '4 colheres de sopa cheias'], ['Cenoura crua', 10, G, '1 colher de sopa ralada'], ['Queijo muçarela', 10, G, '1 fatia']] },
+        { name: 'Batata-doce, frango cozido e legumes', src: 'Nutricionista 1 · opção 2', items: [['Batata-doce cozida', 100, G, '1 unidade pequena'], ['Peito de frango cozido', 120, G, '1 filé'], ['Legumes variados (tomate, cenoura, beterraba)', 80, G, '3 colheres de sopa']] },
+        { name: 'Frango ou patinho, arroz e vegetais', src: 'Nutricionista 2', items: [['Peito de frango grelhado', 150, G, '150 g (ou patinho)'], ['Arroz branco cozido', 50, G], ['Legumes variados (tomate, cenoura, beterraba)', 200, G, 'mínimo (livre)']] },
       ],
       'Outros': [
         { name: 'Chá de melissa e mingau de aveia', src: 'Nutricionista 1 · opção 1', items: [['Chá sem açúcar (melissa, camomila…)', 150, G, '1 xícara de chá'], ['Mingau de aveia (com leite desnatado)', 200, G, '1 prato raso']] },
-        { name: 'Chá de camomila e fruta', src: 'Nutricionista 1 · opção 2', items: [['Chá sem açúcar (melissa, camomila…)', 150, G, '1 xícara de chá'], ['Maçã', 100, G, '1 unidade']] },
+        { name: 'Chá de camomila e fruta', src: 'Nutricionista 1 · opção 2', items: [['Chá sem açúcar (melissa, camomila…)', 150, G, '1 xícara de chá'], ['Fruta (maçã, pera, laranja…)', 100, G, '1 unidade']] },
       ],
     },
     guide: [
