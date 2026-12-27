@@ -211,6 +211,9 @@ export const FOODS = [
   ['Peito de frango cozido', 163, 31.5, 0, 3.2, [['filé', 120]]],
   ['Fruta (maçã, pera, laranja…)', 52, 0.5, 13.5, 0.2, [['unidade', 130]]],
   ['Ovo inteiro (na massa da panqueca)', 143, 12.6, 0.7, 9.5, [['unidade', 50]]],
+  ['Papa de milho (doce, com leite e açúcar)', 115, 3, 20, 2.5, [['tigela', 200], ['prato fundo', 250], ['concha', 150]]],
+  ['Papa de milho sem açúcar (fubá com leite)', 80, 3, 12, 2.3, [['tigela', 200], ['prato fundo', 250], ['concha', 150]]],
+  ['Angu / papa de milho salgada (fubá com água)', 70, 1.5, 15, 0.4, [['colher de servir', 80], ['concha', 150]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
