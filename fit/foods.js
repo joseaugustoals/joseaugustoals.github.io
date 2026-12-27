@@ -55,6 +55,8 @@ export const FOODS = [
   ['Frango à parmegiana', 220, 18, 9, 12, [['unidade', 200]]],
   ['Strogonoff de frango', 157, 17.6, 2.6, 8.4, [['colher de sopa', 30]]],
   ['Carne moída cozida', 212, 26.7, 0, 10.9, [['colher de sopa', 25]]],
+  ['Carne de boi (corte variado / não sei qual)', 250, 28, 0, 15, [['pedaço', 80], ['bife médio', 100], ['porção', 150]]],
+  ['Carne de boi cozida / de panela (acém, músculo)', 215, 30, 0, 10, [['pedaço', 80], ['concha com caldo', 120], ['porção', 150]]],
   ['Patinho grelhado', 219, 35.9, 0, 7.3, [['bife médio', 100]]],
   ['Alcatra grelhada', 241, 31.9, 0, 11.6, [['bife médio', 100]]],
   ['Contrafilé grelhado', 278, 32.4, 0, 15.5, [['bife médio', 100]]],
