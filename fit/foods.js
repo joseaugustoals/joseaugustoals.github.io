@@ -47,7 +47,9 @@ export const FOODS = [
   ['Mandioca frita', 300, 1.4, 50.2, 11.2, [['porção', 100]]],
   ['Farofa pronta', 406, 2.1, 80.3, 9.1, [['colher de sopa', 15]]],
   ['Farinha de mandioca', 361, 1.6, 87.9, 0.3, [['colher de sopa', 15]]],
-  ['Milho verde', 98, 3.2, 17.1, 2.4, [['colher de sopa', 20]]],
+  ['Milho verde', 98, 3.2, 17.1, 2.4, [['colher de sopa', 20], ['espiga média (só os grãos)', 100]]],
+  ['Milho verde cozido na espiga', 110, 3.4, 23, 1.5, [['espiga pequena', 70], ['espiga média', 100], ['espiga grande', 150]]],
+  ['Milho verde na espiga com manteiga', 150, 3.4, 23, 5.8, [['espiga média', 105], ['espiga grande', 155]]],
   // Carnes, peixes e frios
   ['Peito de frango grelhado', 159, 32, 0, 2.5, [['filé médio', 120]]],
   ['Frango desfiado', 163, 31.5, 0, 3.2, [['colher de sopa', 25]]],
