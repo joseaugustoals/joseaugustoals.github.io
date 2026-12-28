@@ -218,6 +218,7 @@ export const FOODS = [
   ['Papa de milho (doce, com leite e açúcar)', 115, 3, 20, 2.5, [['tigela', 200], ['prato fundo', 250], ['concha', 150]]],
   ['Papa de milho sem açúcar (fubá com leite)', 80, 3, 12, 2.3, [['tigela', 200], ['prato fundo', 250], ['concha', 150]]],
   ['Angu / papa de milho salgada (fubá com água)', 70, 1.5, 15, 0.4, [['colher de servir', 80], ['concha', 150]]],
+  ['Hambúrguer de picanha (pronto, de supermercado)', 260, 16, 1.5, 21, [['unidade pequena', 56], ['unidade (90 g)', 90], ['unidade grande', 150]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
