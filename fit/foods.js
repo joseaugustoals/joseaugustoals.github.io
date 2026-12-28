@@ -140,7 +140,7 @@ export const FOODS = [
   ['Maionese', 680, 1, 0.6, 75, [['colher de sopa', 12]]],
   ['Ketchup', 112, 1.7, 26, 0.1, [['colher de sopa', 15]]],
   // Salgados e lanches
-  ['Coxinha de frango', 283, 9.6, 34.5, 11.8, [['unidade média', 80]]],
+  ['Coxinha de frango (frita)', 283, 9.6, 34.5, 11.8, [['unidade de festa (mini)', 25], ['unidade média', 80], ['unidade de lanchonete', 110], ['unidade grande', 150]]],
   ['Pastel de carne', 388, 10.1, 43.8, 20.1, [['unidade média', 80]]],
   ['Pastel de feira de pizza', 313, 10, 30, 17, [['unidade', 150]]],
   ['Pastel de feira de frango com queijo', 303, 12, 29, 15.5, [['unidade', 150]]],
@@ -219,7 +219,6 @@ export const FOODS = [
   ['Papa de milho sem açúcar (fubá com leite)', 80, 3, 12, 2.3, [['tigela', 200], ['prato fundo', 250], ['concha', 150]]],
   ['Angu / papa de milho salgada (fubá com água)', 70, 1.5, 15, 0.4, [['colher de servir', 80], ['concha', 150]]],
   ['Hambúrguer de picanha (pronto, de supermercado)', 260, 16, 1.5, 21, [['unidade pequena', 56], ['unidade (90 g)', 90], ['unidade grande', 150]]],
-  ['Coxinha de frango (frita)', 290, 9, 30, 14.5, [['unidade de festa (mini)', 25], ['unidade média (lanchonete)', 110], ['unidade grande', 150]]],
   ['Coxinha de frango (assada / air fryer)', 210, 10, 28, 6.5, [['unidade de festa (mini)', 25], ['unidade média', 110]]],
   ['Bolinho de aipim / mandioca com carne (frito)', 300, 6, 35, 15, [['unidade de festa (mini)', 25], ['unidade média (lanchonete)', 100], ['unidade grande', 140]]],
 ];
