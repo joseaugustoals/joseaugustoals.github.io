@@ -221,6 +221,8 @@ export const FOODS = [
   ['Hambúrguer de picanha (pronto, de supermercado)', 260, 16, 1.5, 21, [['unidade pequena', 56], ['unidade (90 g)', 90], ['unidade grande', 150]]],
   ['Coxinha de frango (assada / air fryer)', 210, 10, 28, 6.5, [['unidade de festa (mini)', 25], ['unidade média', 110]]],
   ['Bolinho de aipim / mandioca com carne (frito)', 300, 6, 35, 15, [['unidade de festa (mini)', 25], ['unidade média (lanchonete)', 100], ['unidade grande', 140]]],
+  ['Banana-da-terra cozida', 116, 1.2, 31, 0.2, [['unidade média (sem casca)', 160], ['meia unidade', 80], ['rodela', 15]]],
+  ['Banana prata / nanica cozida', 98, 1.2, 25, 0.3, [['unidade', 90], ['unidade grande', 120]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
