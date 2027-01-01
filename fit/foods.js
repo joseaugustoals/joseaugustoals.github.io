@@ -226,6 +226,7 @@ export const FOODS = [
   ['Panetone de frutas', 330, 6.5, 55, 9.5, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80], ['mini panetone', 80]]],
   ['Chocotone (gotas de chocolate)', 390, 7, 56, 15, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80], ['mini chocotone', 80]]],
   ['Panetone trufado / recheado', 420, 6, 52, 21, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80]]],
+  ['Quibe assado (de forno)', 200, 14, 15, 9, [['pedaço médio', 120], ['pedaço pequeno', 80], ['pedaço grande', 180]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
