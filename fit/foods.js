@@ -223,6 +223,9 @@ export const FOODS = [
   ['Bolinho de aipim / mandioca com carne (frito)', 300, 6, 35, 15, [['unidade de festa (mini)', 25], ['unidade média (lanchonete)', 100], ['unidade grande', 140]]],
   ['Banana-da-terra cozida', 116, 1.2, 31, 0.2, [['unidade média (sem casca)', 160], ['meia unidade', 80], ['rodela', 15]]],
   ['Banana prata / nanica cozida', 98, 1.2, 25, 0.3, [['unidade', 90], ['unidade grande', 120]]],
+  ['Panetone de frutas', 330, 6.5, 55, 9.5, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80], ['mini panetone', 80]]],
+  ['Chocotone (gotas de chocolate)', 390, 7, 56, 15, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80], ['mini chocotone', 80]]],
+  ['Panetone trufado / recheado', 420, 6, 52, 21, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
