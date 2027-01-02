@@ -228,6 +228,7 @@ export const FOODS = [
   ['Panetone trufado / recheado', 420, 6, 52, 21, [['fatia (1/10 de 500 g)', 50], ['fatia grande', 80]]],
   ['Quibe assado (de forno)', 200, 14, 15, 9, [['pedaço médio', 120], ['pedaço pequeno', 80], ['pedaço grande', 180]]],
   ['Biscoito caseiro doce (amanteigado / rosquinha)', 460, 6, 65, 19, [['unidade pequena', 8], ['unidade média', 15], ['unidade grande', 25], ['punhado (5 médios)', 75]]],
+  ['Biscoito Maria / Maisena', 435, 8, 74, 12, [['unidade', 5.5], ['porção da embalagem (6 biscoitos)', 33], ['pacote pequeno (200 g)', 200]]],
 ];
 
 // Combos: ao escolher, cada alimento entra no prato separado. [nome, [[alimento, quantidade, índice da medida]]]
